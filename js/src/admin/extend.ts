@@ -4,6 +4,7 @@ import CategoryManager from './components/CategoryManager';
 import { hasFofWidgets } from '../common/registerFofWidget';
 import { CALENDARS, NUMERALS } from '../common/calendarSystem';
 import isExtensionEnabled from 'flarum/admin/utils/isExtensionEnabled';
+import Link from 'flarum/common/components/Link';
 
 declare const m: any;
 declare const flarum: any;
@@ -124,7 +125,7 @@ export default [
       astrolabeOn()
         ? m('.Form-group.CalendarAdmin-astrolabe', [
             m('p.helpText', t('astrolabe_notice')),
-            m('a.Button', { href: app.route('extension', { id: 'ernestdefoe-astrolabe' }) }, t('astrolabe_open')),
+            m(Link, { className: 'Button', href: app.route('extension', { id: 'ernestdefoe-astrolabe' }) }, t('astrolabe_open')),
           ])
         : null
     )

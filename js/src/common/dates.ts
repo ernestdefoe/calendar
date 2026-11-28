@@ -10,7 +10,10 @@ function astrolabeSystems(): { main: CalendarSystem; second: CalendarSystem | nu
   try {
     if ((app as any).forum?.attribute('ernestdefoe-astrolabe.calendar') === undefined) return null;
 
-    const api = (globalThis as any).flarum?.reg?.get?.('ernestdefoe-astrolabe', 'common/api')?.default;
+    // The registry hands back the module's exports: the API itself, or under
+    // `default` depending on how Astrolabe's bundle exports it.
+    const mod = (globalThis as any).flarum?.reg?.get?.('ernestdefoe-astrolabe', 'common/api');
+    const api = mod?.default ?? mod;
     const active = api?.active?.();
     if (!active?.main) return null;
 
