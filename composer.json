@@ -20,6 +20,9 @@
     "php": "^8.3",
     "flarum/core": "^2.0"
   },
+  "conflict": {
+    "ernestdefoe/astrolabe": "<1.0"
+  },
   "suggest": {
     "fof/forum-widgets-core": "Manage the Upcoming Events widget's placement with the FoF widget manager (^2.0).",
     "fof/badges": "Award badges for Calendar events attended and organized with FoF Badges triggers (^2.0).",
