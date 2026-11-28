@@ -117,6 +117,48 @@ class EventDiscussionsTest extends TestCase
         }
     }
 
+    /** The thread's 📅 line for a new all-day event on 1 June 2030. */
+    private function threadDate(): string
+    {
+        [, $body] = $this->create(['allDay' => true, 'start' => '2030-06-01T00:00:00Z']);
+        $content = Discussion::query()->find($body['data']['discussionId'])->firstPost->content;
+
+        return (string) current(array_filter(explode("\n\n", $content), fn ($l) => str_starts_with($l, '📅')));
+    }
+
+    #[Test]
+    public function without_astrolabe_its_leftover_settings_change_nothing()
+    {
+        // Settings an uninstalled Astrolabe left behind: Calendar keeps to its own (Gregorian here).
+        $this->setting('ernestdefoe-calendar.event_discussions', '1');
+        $this->setting('ernestdefoe-astrolabe.calendar', 'persian');
+        $this->setting('ernestdefoe-astrolabe.numerals', 'arabext');
+        $this->setting('ernestdefoe-astrolabe.second_calendar', 'hebrew');
+
+        $this->assertStringContainsString('Saturday, June 1, 2030', $this->threadDate());
+        $this->assertStringNotContainsString('|', $this->threadDate());
+    }
+
+    #[Test]
+    public function with_astrolabe_the_thread_follows_its_calendar_over_calendars_own()
+    {
+        if (! class_exists(\ErnestDefoe\Astrolabe\Formatter::class)) {
+            require_once __DIR__.'/../../fixtures/AstrolabeFormatter.php';
+        }
+        // What Extend\Conditional does while Astrolabe is enabled.
+        $this->extend((new \Flarum\Extend\ServiceProvider())->register(\ErnestDefoe\Calendar\Dates\AstrolabeServiceProvider::class));
+
+        $this->setting('ernestdefoe-calendar.event_discussions', '1');
+        $this->setting('ernestdefoe-calendar.calendar_system', 'hebrew'); // ignored while Astrolabe is on
+        $this->setting('ernestdefoe-astrolabe.calendar', 'persian');
+        $this->setting('ernestdefoe-astrolabe.numerals', 'latn');
+        $this->setting('ernestdefoe-astrolabe.second_calendar', 'gregory');
+
+        $line = $this->threadDate();
+        $this->assertStringContainsString('Khordad 11, 1409', $line);
+        $this->assertStringContainsString('June 1, 2030', $line);
+    }
+
     #[Test]
     public function no_thread_is_started_while_the_setting_is_off()
     {

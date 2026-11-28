@@ -3,6 +3,7 @@ import app from 'flarum/admin/app';
 import CategoryManager from './components/CategoryManager';
 import { hasFofWidgets } from '../common/registerFofWidget';
 import { CALENDARS, NUMERALS } from '../common/calendarSystem';
+import isExtensionEnabled from 'flarum/admin/utils/isExtensionEnabled';
 
 declare const m: any;
 declare const flarum: any;
@@ -116,27 +117,50 @@ export default [
       options: { auto: t('date_order_auto'), dmy: t('date_order_dmy'), mdy: t('date_order_mdy') },
       default: 'auto',
     }))
-    .setting(() => ({
-      setting: 'ernestdefoe-calendar.calendar_system',
-      type: 'select',
-      label: t('calendar_system'),
-      help: t('calendar_system_help'),
-      options: calendarOptions(),
-    }))
-    .setting(() => ({
-      setting: 'ernestdefoe-calendar.numerals',
-      type: 'select',
-      label: t('numerals'),
-      help: t('numerals_help'),
-      options: Object.fromEntries(NUMERALS.map((n) => [n, String(t('numerals_' + n))])),
-    }))
-    .setting(() => ({
-      setting: 'ernestdefoe-calendar.second_calendar',
-      type: 'select',
-      label: t('second_calendar'),
-      help: t('second_calendar_help'),
-      options: { none: t('second_calendar_none'), ...calendarOptions() },
-    }))
+    // While Astrolabe is enabled it sets the calendar for the whole forum and
+    // Calendar follows it: these three settings give way to a notice saying
+    // so. Their values are kept, so Calendar picks them up again without it.
+    .customSetting(() =>
+      astrolabeOn()
+        ? m('.Form-group.CalendarAdmin-astrolabe', [
+            m('p.helpText', t('astrolabe_notice')),
+            m('a.Button', { href: app.route('extension', { id: 'ernestdefoe-astrolabe' }) }, t('astrolabe_open')),
+          ])
+        : null
+    )
+    .setting(() =>
+      astrolabeOn()
+        ? null
+        : {
+            setting: 'ernestdefoe-calendar.calendar_system',
+            type: 'select',
+            label: t('calendar_system'),
+            help: t('calendar_system_help'),
+            options: calendarOptions(),
+          }
+    )
+    .setting(() =>
+      astrolabeOn()
+        ? null
+        : {
+            setting: 'ernestdefoe-calendar.numerals',
+            type: 'select',
+            label: t('numerals'),
+            help: t('numerals_help'),
+            options: Object.fromEntries(NUMERALS.map((n) => [n, String(t('numerals_' + n))])),
+          }
+    )
+    .setting(() =>
+      astrolabeOn()
+        ? null
+        : {
+            setting: 'ernestdefoe-calendar.second_calendar',
+            type: 'select',
+            label: t('second_calendar'),
+            help: t('second_calendar_help'),
+            options: { none: t('second_calendar_none'), ...calendarOptions() },
+          }
+    )
     .setting(() => ({
       setting: 'ernestdefoe-calendar.location_mode',
       type: 'select',
@@ -249,4 +273,9 @@ export default [
 /** The calendar systems, by their Intl names, labelled in the admin's language. */
 function calendarOptions(): Record<string, string> {
   return Object.fromEntries(CALENDARS.map((c) => [c, String(t('calendar_' + c.replace('-', '_')))]));
+}
+
+/** Whether ernestdefoe/astrolabe, which sets the calendar forum-wide, is enabled. */
+function astrolabeOn(): boolean {
+  return isExtensionEnabled('ernestdefoe-astrolabe');
 }

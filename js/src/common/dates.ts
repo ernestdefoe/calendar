@@ -5,6 +5,25 @@ import type { CalendarSystem } from './calendarSystem';
 
 let SYSTEMS: { main: CalendarSystem; second: CalendarSystem | null } | null = null;
 
+/** Astrolabe's calendar system for this page, or null while Astrolabe is not enabled. */
+function astrolabeSystems(): { main: CalendarSystem; second: CalendarSystem | null } | null {
+  try {
+    if ((app as any).forum?.attribute('ernestdefoe-astrolabe.calendar') === undefined) return null;
+
+    const api = (globalThis as any).flarum?.reg?.get?.('ernestdefoe-astrolabe', 'common/api')?.default;
+    const active = api?.active?.();
+    if (!active?.main) return null;
+
+    const lang = forumLang();
+    const main = cal.usable(lang, active.main);
+    const second = active.second ? cal.usable(lang, active.second) : null;
+
+    return { main, second: second && second.calendar !== main.calendar ? second : null };
+  } catch (e) {
+    return null; // Astrolabe changed its API: Calendar's own settings still work
+  }
+}
+
 /** The forum's language, as Intl spells it ("pt_BR" → "pt-BR"), or undefined. */
 function forumLang(): string | undefined {
   try {
@@ -32,6 +51,19 @@ export function systems(): { main: CalendarSystem; second: CalendarSystem | null
     }
   };
   const lang = forumLang();
+
+  // ernestdefoe/astrolabe sets the calendar for the whole forum (and lets
+  // members choose their own): while it is enabled Calendar follows it, so the
+  // page never shows two calendars. Its choice comes already resolved per
+  // member and checked against the browser; Calendar's own settings return
+  // when it is disabled.
+  const astrolabe = astrolabeSystems();
+  if (astrolabe) {
+    SYSTEMS = astrolabe;
+
+    return SYSTEMS;
+  }
+
   const main = cal.usable(lang, { calendar: attr('calendarSystem'), numerals: attr('numerals') });
   const wantedSecond = attr('secondCalendar');
   const second = wantedSecond && wantedSecond !== 'none' ? cal.usable(lang, { calendar: wantedSecond, numerals: main.numerals }) : null;

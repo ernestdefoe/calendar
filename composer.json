@@ -22,7 +22,8 @@
   },
   "suggest": {
     "fof/forum-widgets-core": "Manage the Upcoming Events widget's placement with the FoF widget manager (^2.0).",
-    "fof/badges": "Award badges for Calendar events attended and organized with FoF Badges triggers (^2.0)."
+    "fof/badges": "Award badges for Calendar events attended and organized with FoF Badges triggers (^2.0).",
+    "ernestdefoe/astrolabe": "Set the calendar system and numerals once for the whole forum; Calendar follows it."
   },
   "autoload": {
     "psr-4": {
@@ -45,7 +46,8 @@
       },
       "optional-dependencies": [
         "fof/upload",
-        "fof/badges"
+        "fof/badges",
+        "ernestdefoe/astrolabe"
       ]
     },
     "flarum-cli": {

@@ -122,6 +122,16 @@ $extenders = [
     (new Extend\ServiceProvider())
         ->register(\ErnestDefoe\Calendar\Badges\BadgesServiceProvider::class),
 
+    // ---- The calendar system of event-thread dates: Calendar's settings, or
+    // Astrolabe's (the forum-wide calendar) while it is enabled ----
+    (new Extend\ServiceProvider())
+        ->register(\ErnestDefoe\Calendar\Dates\SystemServiceProvider::class),
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('ernestdefoe-astrolabe', fn () => [
+            (new Extend\ServiceProvider())
+                ->register(\ErnestDefoe\Calendar\Dates\AstrolabeServiceProvider::class),
+        ]),
+
     // ---- Opt-in birthday (MM-DD only) on the user resource; self-editable. ----
     (new Extend\ApiResource(UserResource::class))
         ->fields(fn () => [
