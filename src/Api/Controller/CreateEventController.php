@@ -7,8 +7,8 @@ use ErnestDefoe\Calendar\Api\EventSerializer;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\EventDiscussion;
 use ErnestDefoe\Calendar\Events\EventSaved;
-use Illuminate\Contracts\Events\Dispatcher;
 use Flarum\Http\RequestUtil;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -40,7 +40,7 @@ class CreateEventController implements RequestHandlerInterface
         // concurrency two requests can pass the check and collide on the unique
         // index. Retry with a fresh suffix instead of returning a 500.
         $baseSlug = $event->slug;
-        for ($attempt = 0;; $attempt++) {
+        for ($attempt = 0; ; $attempt++) {
             try {
                 $event->save();
                 break;
