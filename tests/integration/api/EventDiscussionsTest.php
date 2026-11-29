@@ -236,8 +236,7 @@ class EventDiscussionsTest extends TestCase
         [$status, $error] = $this->json('POST', '/api/calendar/events/1/discussion', 3);
 
         $this->assertSame(422, $status);
-        // The test app has no English strings loaded: the key comes back, with the tag filled in.
-        $this->assertStringContainsString('discussion_author_cannot_start_in_Calendar', $error['errors'][0]['detail']);
+        $this->assertSame($this->trans('discussion_author_cannot_start_in_tags', ['account' => 'normal', 'tags' => 'Calendar']), $error['errors'][0]['detail']);
         $this->assertSame(0, Discussion::query()->count());
     }
 
@@ -268,7 +267,7 @@ class EventDiscussionsTest extends TestCase
 
         $this->assertSame(422, $status);
         $this->assertSame('/data/attributes/ernestdefoe-calendar.event_discussion_author', $error['errors'][0]['source']['pointer']);
-        $this->assertStringContainsString('discussion_author_not_found', $error['errors'][0]['detail']);
+        $this->assertSame($this->trans('discussion_author_not_found', ['name' => 'nobody-here']), $error['errors'][0]['detail']);
     }
 
     #[Test]
@@ -281,7 +280,7 @@ class EventDiscussionsTest extends TestCase
 
         [$status, $error] = $this->saveSettings(['ernestdefoe-calendar.event_discussions' => '1']);
         $this->assertSame(422, $status);
-        $this->assertStringContainsString('cannot_start_in_Calendar', $error['errors'][0]['detail']);
+        $this->assertSame($this->trans('discussion_author_cannot_start_in_tags', ['account' => 'normal', 'tags' => 'Calendar']), $error['errors'][0]['detail']);
 
         [$status] = $this->saveSettings(['ernestdefoe-calendar.event_discussions' => '1', 'ernestdefoe-calendar.event_discussion_tags' => '[1]']);
         $this->assertSame(204, $status, 'An open tag is fine');
@@ -376,5 +375,11 @@ class EventDiscussionsTest extends TestCase
 
         $this->assertSame(404, $status);
         $this->assertSame(0, Discussion::query()->count());
+    }
+
+    /** A message as the forum renders it: the raw key on Flarum 2.0 (no strings loaded in tests), the English sentence on 2.x (default-language fallback). */
+    private function trans(string $key, array $params = []): string
+    {
+        return $this->app()->getContainer()->make('translator')->trans('ernestdefoe-calendar.api.'.$key, $params);
     }
 }
