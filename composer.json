@@ -21,6 +21,7 @@
     "flarum/core": "^2.0"
   },
   "conflict": {
+        "ernestdefoe/page-builder": "<3.18.2",
     "ernestdefoe/astrolabe": "<1.0"
   },
   "suggest": {

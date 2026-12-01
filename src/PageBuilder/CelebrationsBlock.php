@@ -7,7 +7,7 @@
 
 namespace ErnestDefoe\Calendar\PageBuilder;
 
-use Ernestdefoe\PageBuilder\Block\AbstractBlock;
+use ErnestDefoe\PageBuilder\Block\AbstractBlock;
 
 class CelebrationsBlock extends AbstractBlock
 {

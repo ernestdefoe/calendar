@@ -8,7 +8,7 @@
  * real classes exist.
  */
 
-namespace Ernestdefoe\PageBuilder\Block;
+namespace ErnestDefoe\PageBuilder\Block;
 
 use Flarum\User\User;
 
