@@ -18,7 +18,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** PATCH /api/calendar/events/{id} — update an event (creator or manager). */
 class UpdateEventController implements RequestHandlerInterface
 {
-    public function __construct(private EventDiscussion $discussions, private Dispatcher $events)
+    public function __construct(private EventDiscussion $discussions, private Dispatcher $events, private EventInput $input)
     {
     }
 
@@ -34,7 +34,7 @@ class UpdateEventController implements RequestHandlerInterface
         }
 
         $attrs = (array) Arr::get((array) $request->getParsedBody(), 'data.attributes', []);
-        EventInput::apply($event, $attrs, false);
+        $this->input->apply($event, $attrs, false);
         $event->save();
         $this->discussions->syncTitle($event);
         $this->events->dispatch(new EventSaved($event, $actor));

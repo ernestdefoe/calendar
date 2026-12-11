@@ -3,6 +3,7 @@
 namespace ErnestDefoe\Calendar\Api\Controller;
 
 use ErnestDefoe\Calendar\Api\EventSerializer;
+use ErnestDefoe\Calendar\Attendees;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\EventRsvp;
 use Flarum\Http\RequestUtil;
@@ -16,6 +17,10 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** GET /api/calendar/events/{id} — single event with RSVP counts. */
 class ShowEventController implements RequestHandlerInterface
 {
+    public function __construct(private Attendees $attendees)
+    {
+    }
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
@@ -44,7 +49,7 @@ class ShowEventController implements RequestHandlerInterface
             'going' => (int) ($rows[EventRsvp::GOING]->c ?? 0),
             'interested' => (int) ($rows[EventRsvp::INTERESTED]->c ?? 0),
             'mine' => $rows->first(fn ($r) => (int) $r->mine === 1)?->status,
-            'attendees' => \ErnestDefoe\Calendar\Attendees::build($id),
+            'attendees' => $this->attendees->build($id),
         ];
 
         return new JsonResponse(['data' => EventSerializer::serialize($event, $actor, null, $rsvp)]);

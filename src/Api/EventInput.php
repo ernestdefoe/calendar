@@ -15,14 +15,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class EventInput
 {
-    public static function apply(Event $event, array $attrs, bool $creating): void
+    public function __construct(private TranslatorInterface $translator)
+    {
+    }
+
+    public function apply(Event $event, array $attrs, bool $creating): void
     {
         $errors = [];
 
         if (array_key_exists('title', $attrs) || $creating) {
             $title = trim((string) ($attrs['title'] ?? ''));
             if ($title === '') {
-                $errors['title'] = self::t('title_required');
+                $errors['title'] = $this->t('title_required');
             } else {
                 $event->title = mb_substr($title, 0, 255);
             }
@@ -31,7 +35,7 @@ class EventInput
         if (array_key_exists('start', $attrs) || $creating) {
             $start = self::parseDate($attrs['start'] ?? null);
             if (! $start) {
-                $errors['start'] = self::t('start_required');
+                $errors['start'] = $this->t('start_required');
             } else {
                 $event->start_at = $start;
             }
@@ -41,7 +45,7 @@ class EventInput
             $end = self::parseDate($attrs['end']);
             $event->end_at = $end; // null clears it
             if ($end && isset($event->start_at) && $end->lt($event->start_at)) {
-                $errors['end'] = self::t('end_before_start');
+                $errors['end'] = $this->t('end_before_start');
             }
         }
 
@@ -82,15 +86,14 @@ class EventInput
 
     /**
      * Validation messages reach the member, so they are translated rather than
-     * hardcoded English. Resolved lazily: this class is also called from console
-     * context, where the translator may not be bound.
+     * hardcoded English.
      */
-    private static function t(string $key): string
+    private function t(string $key): string
     {
         $full = 'ernestdefoe-calendar.api.'.$key;
 
         try {
-            $translated = resolve(TranslatorInterface::class)->trans($full);
+            $translated = $this->translator->trans($full);
         } catch (\Throwable $e) {
             return $full;
         }

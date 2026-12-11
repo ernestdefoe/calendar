@@ -87,6 +87,7 @@ const unlessWidgetCore = (config: any) => (hasFofWidgets() ? null : config);
 // Groups are in the admin payload; tags are not, so ask for them once.
 let tagsRequested = false;
 function tagOptions(): Record<string, string> {
+  if (!('flarum-tags' in flarum.extensions)) return {};
   if (!tagsRequested && !app.store.all('tags').length) {
     tagsRequested = true;
     app.store.find('tags').then(() => m.redraw());

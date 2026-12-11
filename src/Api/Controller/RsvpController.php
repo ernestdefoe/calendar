@@ -2,6 +2,7 @@
 
 namespace ErnestDefoe\Calendar\Api\Controller;
 
+use ErnestDefoe\Calendar\Attendees;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\EventRsvp;
 use ErnestDefoe\Calendar\Events\RsvpChanged;
@@ -22,7 +23,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 class RsvpController implements RequestHandlerInterface
 {
-    public function __construct(private Dispatcher $events)
+    public function __construct(private Dispatcher $events, private Attendees $attendees)
     {
     }
 
@@ -79,7 +80,7 @@ class RsvpController implements RequestHandlerInterface
             'going' => (int) ($rows[EventRsvp::GOING] ?? 0),
             'interested' => (int) ($rows[EventRsvp::INTERESTED] ?? 0),
             'mine' => $mine,
-            'attendees' => \ErnestDefoe\Calendar\Attendees::build((int) $event->id),
+            'attendees' => $this->attendees->build((int) $event->id),
         ]]);
     }
 }

@@ -24,14 +24,18 @@ use Flarum\User\User;
  */
 class BasicUser
 {
-    public static function of(User $user): array
+    public function __construct(private SlugManager $slugs)
+    {
+    }
+
+    public function of(User $user): array
     {
         return [
             'username' => (string) $user->username,
             'displayName' => (string) $user->display_name,
             'avatarUrl' => $user->avatar_url,
             'avatarSrcset' => $user->avatar_srcset,
-            'slug' => resolve(SlugManager::class)->forResource(User::class)->toSlug($user),
+            'slug' => $this->slugs->forResource(User::class)->toSlug($user),
         ];
     }
 }

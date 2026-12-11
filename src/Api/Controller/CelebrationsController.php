@@ -24,7 +24,7 @@ class CelebrationsController implements RequestHandlerInterface
     /** Seconds today's list is served from the cache. */
     public const TTL = 600;
 
-    public function __construct(protected Repository $cache)
+    public function __construct(protected Repository $cache, protected BasicUser $basicUser)
     {
     }
 
@@ -80,6 +80,6 @@ class CelebrationsController implements RequestHandlerInterface
 
     private function base(User $u): array
     {
-        return ['userId' => (int) $u->id] + BasicUser::of($u);
+        return ['userId' => (int) $u->id] + $this->basicUser->of($u);
     }
 }

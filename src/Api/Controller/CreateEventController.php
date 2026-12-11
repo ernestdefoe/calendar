@@ -20,7 +20,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** POST /api/calendar/events — create an event (requires calendar.create). */
 class CreateEventController implements RequestHandlerInterface
 {
-    public function __construct(private EventDiscussion $discussions, private Dispatcher $events)
+    public function __construct(private EventDiscussion $discussions, private Dispatcher $events, private EventInput $input)
     {
     }
 
@@ -34,7 +34,7 @@ class CreateEventController implements RequestHandlerInterface
 
         $event = new Event();
         $event->user_id = $actor->id;
-        EventInput::apply($event, $attrs, true);
+        $this->input->apply($event, $attrs, true);
 
         // EventInput picks a unique slug with a check-then-insert; under
         // concurrency two requests can pass the check and collide on the unique

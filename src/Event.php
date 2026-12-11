@@ -69,6 +69,8 @@ class Event extends AbstractModel
 
     public static function locationEnabled(): bool
     {
+        // Static on purpose: the model accessor above reads it, and Eloquent
+        // builds models with `new`, so they can't take constructor injection.
         return resolve(SettingsRepositoryInterface::class)->get('ernestdefoe-calendar.location_mode') !== 'off';
     }
 

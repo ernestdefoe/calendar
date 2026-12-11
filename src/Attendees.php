@@ -16,12 +16,15 @@ class Attendees
 {
     public const LIMIT = 60;
 
-    public static function build(int $eventId): array
-    {
-        /** @var ConnectionInterface $db */
-        $db = resolve(ConnectionInterface::class);
+    public function __construct(
+        private ConnectionInterface $db,
+        private BasicUser $basicUser,
+    ) {
+    }
 
-        $rsvps = $db->table('calendar_event_rsvps')
+    public function build(int $eventId): array
+    {
+        $rsvps = $this->db->table('calendar_event_rsvps')
             ->where('event_id', $eventId)
             ->orderBy('created_at')
             ->limit(self::LIMIT)
@@ -38,7 +41,7 @@ class Attendees
         // so every attendee rendered as a broken image.
         $users = User::query()->whereIn('id', $userIds)->get()->keyBy('id');
 
-        $characters = self::armoryCharacters($db, $userIds);
+        $characters = $this->armoryCharacters($userIds);
 
         $out = ['going' => [], 'interested' => []];
         foreach ($rsvps as $row) {
@@ -51,7 +54,7 @@ class Attendees
             $bucket = $row->status === 'interested' ? 'interested' : 'going';
             $out[$bucket][] = [
                 'id' => (int) $user->id,
-                ...BasicUser::of($user),
+                ...$this->basicUser->of($user),
                 'character' => $characters[$user->id] ?? null,
             ];
         }
@@ -60,14 +63,14 @@ class Attendees
     }
 
     /** Best visible character per user from armory's table, or [] without armory. */
-    protected static function armoryCharacters(ConnectionInterface $db, array $userIds): array
+    protected function armoryCharacters(array $userIds): array
     {
-        if (! $userIds || ! $db->getSchemaBuilder()->hasTable('armory_characters')) {
+        if (! $userIds || ! $this->db->getSchemaBuilder()->hasTable('armory_characters')) {
             return [];
         }
 
         try {
-            $rows = $db->table('armory_characters')
+            $rows = $this->db->table('armory_characters')
                 ->whereIn('user_id', $userIds)
                 ->where('is_visible', true)
                 ->orderByDesc('is_main')

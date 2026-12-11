@@ -25,6 +25,8 @@
     "ernestdefoe/astrolabe": "<1.0"
   },
   "suggest": {
+    "ernestdefoe/page-builder": "Calendar blocks in the Page Builder palette",
+    "ernestdefoe/armory": "Shows each attendee's main character",
     "fof/forum-widgets-core": "Manage the Upcoming Events widget's placement with the FoF widget manager (^2.0).",
     "fof/badges": "Award badges for Calendar events attended and organized with FoF Badges triggers (^2.0).",
     "ernestdefoe/astrolabe": "Set the calendar system and numerals once for the whole forum; Calendar follows it."
@@ -49,10 +51,15 @@
         "color": "#fff"
       },
       "optional-dependencies": [
-        "fof/upload",
-        "fof/badges",
-        "ernestdefoe/astrolabe",
-        "fof/forum-widgets-core"
+          "fof/upload",
+          "fof/badges",
+          "ernestdefoe/astrolabe",
+          "fof/forum-widgets-core",
+          "flarum/tags",
+          "flarum/markdown",
+          "flarum/bbcode",
+          "ernestdefoe/page-builder",
+          "ernestdefoe/armory"
       ]
     },
     "flarum-cli": {

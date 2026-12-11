@@ -26,7 +26,7 @@ class PulseController implements RequestHandlerInterface
     /** Seconds a computed pulse is served from the cache. */
     public const TTL = 600;
 
-    public function __construct(protected ActivityRepository $activity, protected Repository $cache, protected SettingsRepositoryInterface $settings)
+    public function __construct(protected ActivityRepository $activity, protected Repository $cache, protected SettingsRepositoryInterface $settings, protected BasicUser $basicUser)
     {
     }
 
@@ -90,7 +90,7 @@ class PulseController implements RequestHandlerInterface
             if (! $u) {
                 continue;
             }
-            $board[] = ['userId' => (int) $u->id] + BasicUser::of($u) + ['count' => $row['count']];
+            $board[] = ['userId' => (int) $u->id] + $this->basicUser->of($u) + ['count' => $row['count']];
         }
 
         return [

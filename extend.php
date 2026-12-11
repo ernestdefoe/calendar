@@ -16,7 +16,7 @@ use Flarum\Extension\ExtensionManager;
 use Flarum\User\User;
 use Psr\Log\LoggerInterface;
 
-$extenders = [
+return [
     (new Extend\Frontend('forum'))
         ->js(__DIR__.'/js/dist/forum.js')
         // The calendar page and the event modals are their own chunks, loaded
@@ -157,20 +157,16 @@ $extenders = [
                 '<span class="CalCountdown" data-deadline="{TEXT1}">{TEXT2}</span>'
             );
         }),
+
+    // ---- Page Builder blocks (palette) ----
+    // The JS render components are registered in integrations.ts. To appear in
+    // Page Builder's editor palette a block also needs a server manifest entry,
+    // added only while Page Builder is enabled.
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('ernestdefoe-page-builder', fn () => [
+            new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\EventsBlock::class),
+            new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\PulseBlock::class),
+            new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\MemoriesBlock::class),
+            new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\CelebrationsBlock::class),
+        ]),
 ];
-
-// ---- Page Builder blocks (palette) ----------------------------------------
-// The JS render components for these blocks are always registered (in
-// integrations.ts, guarded on app.pageBuilder). But to appear in Page Builder's
-// editor PALETTE a block must also have a SERVER manifest entry — contributed
-// via Page Builder's own PageBuilderBlock extender. Only register when Page
-// Builder is installed, so this is a no-op (and the AbstractBlock parent stays
-// unautoloaded) on a forum without it.
-if (class_exists(\ErnestDefoe\PageBuilder\Extend\PageBuilderBlock::class)) {
-    $extenders[] = new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\EventsBlock::class);
-    $extenders[] = new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\PulseBlock::class);
-    $extenders[] = new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\MemoriesBlock::class);
-    $extenders[] = new \ErnestDefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Calendar\PageBuilder\CelebrationsBlock::class);
-}
-
-return $extenders;
