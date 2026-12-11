@@ -18,16 +18,16 @@ import { startCountdowns } from './countdowns';
 
 declare const m: any;
 
+export { default as extend } from './extend';
+
 /**
  * Forum entry point.
- *  - Registers the /calendar route + a nav link.
+ *  - Adds a nav link (the /calendar route is in extend.ts).
  *  - On stock Flarum, mounts the "Upcoming events" widget in the index sidebar
  *    (no theme required). Bespoke / Page Builder get a proper widget/block via
  *    registerIntegrations().
  */
 app.initializers.add('ernestdefoe/calendar', () => {
-  app.routes.calendar = { path: '/calendar', component: () => import('./components/CalendarPage') };
-
   // Nav link sits with "All Discussions" in the sidebar navigation (Flarum 2
   // exposes these via navItems, not items — items is the New Discussion button +
   // the nav dropdown itself). Admins can hide it — the widgets link to /calendar
