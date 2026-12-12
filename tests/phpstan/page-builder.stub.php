@@ -4,11 +4,11 @@
  * The blocks in src/PageBuilder extend ernestdefoe/page-builder, an optional
  * extension that isn't on Packagist, so CI can't install it. These are its
  * block contracts (ernestdefoe/page-builder src/Block) for PHPStan to analyse
- * against. Never autoloaded; extend.php only registers the blocks when the
- * real classes exist.
+ * against, plus the extender that registers them. Never autoloaded; extend.php
+ * only uses them inside its Extend\Conditional for Page Builder.
  */
 
-namespace ErnestDefoe\PageBuilder\Block;
+namespace ErnestDefoe\PageBuilder\Block {
 
 use Flarum\User\User;
 
@@ -50,4 +50,24 @@ abstract class AbstractBlock implements BlockInterface
     {
         return [];
     }
+}
+}
+
+namespace ErnestDefoe\PageBuilder\Extend {
+
+use Flarum\Extend\ExtenderInterface;
+use Flarum\Extension\Extension;
+use Illuminate\Contracts\Container\Container;
+
+class PageBuilderBlock implements ExtenderInterface
+{
+    /** @param class-string<\ErnestDefoe\PageBuilder\Block\BlockInterface> $block */
+    public function __construct(string $block)
+    {
+    }
+
+    public function extend(Container $container, ?Extension $extension = null): void
+    {
+    }
+}
 }
