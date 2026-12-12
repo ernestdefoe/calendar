@@ -10,64 +10,64 @@
 
 namespace ErnestDefoe\PageBuilder\Block {
 
-use Flarum\User\User;
+    use Flarum\User\User;
 
-interface BlockInterface
-{
-    public function type(): string;
-
-    public function name(): string;
-
-    public function icon(): string;
-
-    public function category(): string;
-
-    public function defaultSettings(): array;
-
-    public function settingsSchema(): array;
-
-    public function resolve(array $settings, User $actor): array;
-}
-
-abstract class AbstractBlock implements BlockInterface
-{
-    public function category(): string
+    interface BlockInterface
     {
-        return 'content';
+        public function type(): string;
+
+        public function name(): string;
+
+        public function icon(): string;
+
+        public function category(): string;
+
+        public function defaultSettings(): array;
+
+        public function settingsSchema(): array;
+
+        public function resolve(array $settings, User $actor): array;
     }
 
-    public function defaultSettings(): array
+    abstract class AbstractBlock implements BlockInterface
     {
-        return [];
-    }
+        public function category(): string
+        {
+            return 'content';
+        }
 
-    public function settingsSchema(): array
-    {
-        return [];
-    }
+        public function defaultSettings(): array
+        {
+            return [];
+        }
 
-    public function resolve(array $settings, User $actor): array
-    {
-        return [];
+        public function settingsSchema(): array
+        {
+            return [];
+        }
+
+        public function resolve(array $settings, User $actor): array
+        {
+            return [];
+        }
     }
-}
 }
 
 namespace ErnestDefoe\PageBuilder\Extend {
 
-use Flarum\Extend\ExtenderInterface;
-use Flarum\Extension\Extension;
-use Illuminate\Contracts\Container\Container;
+    use Flarum\Extend\ExtenderInterface;
+    use Flarum\Extension\Extension;
+    use Illuminate\Contracts\Container\Container;
 
-class PageBuilderBlock implements ExtenderInterface
-{
-    /** @param class-string<\ErnestDefoe\PageBuilder\Block\BlockInterface> $block */
-    public function __construct(string $block)
+    class PageBuilderBlock implements ExtenderInterface
     {
-    }
+        /** @param class-string<\ErnestDefoe\PageBuilder\Block\BlockInterface> $block */
+        public function __construct(string $block)
+        {
+        }
 
-    public function extend(Container $container, ?Extension $extension = null): void
-    {
+        public function extend(Container $container, ?Extension $extension = null): void
+        {
+        }
     }
-}
 }
