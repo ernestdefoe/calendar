@@ -1,6 +1,6 @@
 {
   "name": "ernestdefoe/calendar",
-  "description": "A full-featured calendar & events extension for Flarum 2 — month/list views, RSVP, categories, recurring events, cover images, iCal feed + Google Calendar export, and an Upcoming-Events widget (works on the default theme, Bespoke, and Page Builder).",
+  "description": "A full-featured calendar & events extension for Flarum 2 — month, week, day and list views, RSVP, categories, recurring events, cover images, iCal feed + Google Calendar export, and an Upcoming-Events widget (works on the default theme, Bespoke, and Page Builder).",
   "keywords": ["flarum", "flarum-extension", "calendar", "events", "ical", "rsvp"],
   "type": "flarum-extension",
   "license": "MIT",
