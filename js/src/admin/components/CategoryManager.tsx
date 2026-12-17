@@ -103,9 +103,16 @@ export default class CategoryManager extends Component {
     ]);
   }
 
-  /** RSVP buttons on or off for the category, and their wording (blank = the default). */
+  /**
+   * RSVP buttons on or off for the category, and their wording (blank = the default).
+   *
+   * These save the category themselves, as soon as they change. Sitting under the
+   * settings, they looked like part of the page's "Save Changes", which never
+   * sends categories: an unticked box was lost on reload (flavour1, d/39 #45).
+   */
   rsvpOptions(c: Cat) {
     const on = c.rsvp !== false;
+    const autosave = () => c.id && c.name.trim() && this.save(c);
     const label = (key: 'goingLabel' | 'interestedLabel', placeholder: string) =>
       m('input.FormControl', {
         value: c[key] || '',
@@ -114,11 +121,20 @@ export default class CategoryManager extends Component {
         disabled: !on,
         'aria-label': tx('category_label_aria', { label: placeholder }),
         oninput: (e: any) => (c[key] = e.target.value),
+        // change fires once, when the field is left after an edit.
+        onchange: autosave,
       });
 
     return m('.CalendarAdmin-rsvp', [
       m('label.checkbox', [
-        m('input', { type: 'checkbox', checked: on, onchange: (e: any) => (c.rsvp = e.target.checked) }),
+        m('input', {
+          type: 'checkbox',
+          checked: on,
+          onchange: (e: any) => {
+            c.rsvp = e.target.checked;
+            autosave();
+          },
+        }),
         ' ',
         t('category_rsvp'),
       ]),
