@@ -118,10 +118,21 @@ export default class CalendarPage extends Page {
      * phone, where the sidebar collapses into the "All Discussions ▾"
      * switcher at the top, there was no way back to the rest of the forum.
      */
-    return m(PageStructure, { className: 'CalendarPage', sidebar: () => m(IndexSidebar) }, [
+    return m(PageStructure, { className: 'CalendarPage', sidebar: () => m(IndexSidebar, { calendarAddEvent: this.sidebarAdd() }) }, [
       this.header(),
       this.loading ? m(CalSkeleton) : this.body(),
     ]);
+  }
+
+  /**
+   * With the admin's option on, "Add event" sits at the top of the sidebar in
+   * place of "Start a Discussion" (index.ts swaps it), for members who can add
+   * events. Returns the action for the sidebar, or undefined to leave it be.
+   */
+  sidebarAdd(): (() => void) | undefined {
+    const on = app.forum.attribute('ernestdefoe-calendar.sidebarAddEvent') && app.forum.attribute('canCreateEvent');
+
+    return on ? () => this.openCreate() : undefined;
   }
 
   /** Render the active view via its dedicated component. */
@@ -157,7 +168,8 @@ export default class CalendarPage extends Page {
   }
 
   header() {
-    const canCreate = app.forum.attribute('canCreateEvent');
+    // Already at the top of the sidebar (and the phone header) when moved there.
+    const canCreate = app.forum.attribute('canCreateEvent') && !this.sidebarAdd();
     const navable = this.mode !== 'list';
     return m('.CalendarPage-header', [
       m('.CalendarPage-titlebar', [
@@ -182,15 +194,18 @@ export default class CalendarPage extends Page {
               'select.FormControl.CalendarPage-filter',
               {
                 value: this.category,
+                'aria-label': t('field_category'),
                 onchange: (e: any) => {
                   this.category = e.target.value;
                   this.load();
                 },
               },
-              [m('option', { value: '' }, t('field_category')), ...this.categories.map((c) => m('option', { value: c.slug }, c.name))]
+              [m('option', { value: '' }, t('filter_all')), ...this.categories.map((c) => m('option', { value: c.slug }, c.name))]
             )
           : null,
-        m('a.Button.Button--icon.CalendarPage-subscribe', { href: feedUrl(), title: t('subscribe') as string }, [m('i.Button-icon.fas.fa-rss')]),
+        app.forum.attribute('ernestdefoe-calendar.showSubscribe') !== false
+          ? m('a.Button.Button--icon.CalendarPage-subscribe', { href: feedUrl(), title: t('subscribe') as string }, [m('i.Button-icon.fas.fa-rss')])
+          : null,
         canCreate
           ? Button.component({ className: 'Button Button--primary', icon: 'fas fa-plus', onclick: () => this.openCreate() }, t('add_event'))
           : null,

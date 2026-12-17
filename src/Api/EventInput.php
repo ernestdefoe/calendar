@@ -5,6 +5,7 @@ namespace ErnestDefoe\Calendar\Api;
 use Carbon\Carbon;
 use ErnestDefoe\Calendar\Event;
 use Flarum\Foundation\ValidationException;
+use Flarum\User\User;
 use Illuminate\Support\Str;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -19,7 +20,7 @@ class EventInput
     {
     }
 
-    public function apply(Event $event, array $attrs, bool $creating): void
+    public function apply(Event $event, array $attrs, bool $creating, ?User $actor = null): void
     {
         $errors = [];
 
@@ -70,6 +71,11 @@ class EventInput
         }
         if (array_key_exists('rrule', $attrs)) {
             $event->rrule = self::rrule($attrs['rrule']);
+        }
+        // Only a calendar manager names someone else as the organizer; anyone
+        // else's value is ignored, as a switched-off location is.
+        if (array_key_exists('organizerName', $attrs) && $actor && ($actor->isAdmin() || $actor->hasPermission('calendar.manage'))) {
+            $event->organizer_name = self::str($attrs['organizerName'], 100);
         }
         if (array_key_exists('categoryId', $attrs)) {
             $event->category_id = $attrs['categoryId'] ? (int) $attrs['categoryId'] : null;

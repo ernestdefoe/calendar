@@ -6,6 +6,7 @@ use ErnestDefoe\Calendar\Attendees;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\EventRsvp;
 use ErnestDefoe\Calendar\Events\RsvpChanged;
+use ErnestDefoe\Calendar\Options;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\PermissionDeniedException;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -23,7 +24,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 class RsvpController implements RequestHandlerInterface
 {
-    public function __construct(private Dispatcher $events, private Attendees $attendees)
+    public function __construct(private Dispatcher $events, private Attendees $attendees, private Options $options)
     {
     }
 
@@ -31,6 +32,11 @@ class RsvpController implements RequestHandlerInterface
     {
         $actor = RequestUtil::getActor($request);
         $actor->assertRegistered();
+
+        // The admin can switch RSVP off for every event.
+        if (! $this->options->rsvpEnabled()) {
+            throw new PermissionDeniedException();
+        }
 
         $id = (int) Arr::get($request->getAttributes(), 'routeParameters.id');
         // Only published events accept RSVPs — except the event's own author, who

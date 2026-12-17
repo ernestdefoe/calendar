@@ -203,6 +203,46 @@ export default [
       help: t('hide_nav_link_help'),
       default: false,
     }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.sidebar_add_event',
+      type: 'boolean',
+      label: t('sidebar_add_event'),
+      help: t('sidebar_add_event_help'),
+      default: false,
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.show_subscribe',
+      type: 'boolean',
+      label: t('show_subscribe'),
+      help: t('show_subscribe_help'),
+      default: true,
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.show_export_buttons',
+      type: 'boolean',
+      label: t('show_export_buttons'),
+      default: true,
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.show_countdown',
+      type: 'boolean',
+      label: t('show_countdown'),
+      default: true,
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.rsvp_enabled',
+      type: 'boolean',
+      label: t('rsvp_enabled'),
+      help: t('rsvp_enabled_help'),
+      default: true,
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.format_descriptions',
+      type: 'boolean',
+      label: t('format_descriptions'),
+      help: t('format_descriptions_help'),
+      default: false,
+    }))
     .setting(() =>
       unlessWidgetCore({
         setting: 'ernestdefoe-calendar.show_index_widget',
@@ -243,6 +283,12 @@ export default [
       label: t('pulse_exclude_users'),
       help: t('pulse_exclude_users_help'),
       placeholder: 'newsbot, rss-feed',
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.show_profile_heatmap',
+      type: 'boolean',
+      label: t('show_profile_heatmap'),
+      default: true,
     }))
     .setting(() =>
       unlessWidgetCore({

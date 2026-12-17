@@ -59,6 +59,7 @@ export default class EventFormModal extends Modal<FormAttrs> {
           url: ev.url || '',
           coverUrl: ev.coverUrl || '',
           categoryId: ev.category?.id || '',
+          organizerName: ev.organizer || '',
           repeat: freqOf(ev.rrule),
         }
       : {
@@ -72,6 +73,7 @@ export default class EventFormModal extends Modal<FormAttrs> {
           url: '',
           coverUrl: '',
           categoryId: '',
+          organizerName: '',
           repeat: '',
         };
 
@@ -193,15 +195,28 @@ export default class EventFormModal extends Modal<FormAttrs> {
           ),
           field(t('field_url'), m('input.FormControl', { value: d.url, placeholder: 'https://…', oninput: (e: any) => (d.url = e.target.value) })),
           this.coverField(),
-          field(
-            t('field_description'),
+          field(t('field_description'), [
             m('textarea.FormControl', {
-              rows: 4,
+              rows: app.forum.attribute('ernestdefoe-calendar.formatDescriptions') ? 6 : 4,
               value: d.description,
               placeholder: t('field_description'),
               oninput: (e: any) => (d.description = e.target.value),
-            })
-          ),
+            }),
+            app.forum.attribute('ernestdefoe-calendar.formatDescriptions') ? m('.helpText.CalendarForm-help', t('description_formatted')) : null,
+          ]),
+          // Calendar managers can name who runs the event (a club, or the
+          // member it's for when someone else posted it).
+          app.forum.attribute('canManageCalendar')
+            ? field(t('field_organizer'), [
+                m('input.FormControl', {
+                  value: d.organizerName,
+                  maxlength: 100,
+                  placeholder: t('field_organizer_placeholder'),
+                  oninput: (e: any) => (d.organizerName = e.target.value),
+                }),
+                m('.helpText.CalendarForm-help', t('field_organizer_help')),
+              ])
+            : null,
         ]),
 
         // ---- Actions ----
@@ -375,6 +390,7 @@ export default class EventFormModal extends Modal<FormAttrs> {
       url: d.url,
       coverUrl: d.coverUrl,
       categoryId: d.categoryId || null,
+      ...(app.forum.attribute('canManageCalendar') ? { organizerName: d.organizerName } : {}),
       rrule: d.repeat ? 'FREQ=' + d.repeat : null,
     };
 

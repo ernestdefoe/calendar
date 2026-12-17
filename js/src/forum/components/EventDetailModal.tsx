@@ -61,24 +61,40 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
   event!: CalEvent;
   busy = false;
   starting = false;
+  // The show endpoint answered: until then a formatted description is unknown.
+  detailLoaded = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.event = this.attrs.event;
 
-    // The grid passes a list-endpoint event, which omits the attendee roster.
-    // Refresh just the rsvp block from the show endpoint (keeping the rest of
-    // the object intact so recurring occurrences keep their expanded dates).
-    if (this.event.id) {
-      showEvent(this.event.id)
-        .then((full) => {
-          if (full && full.id === this.event.id && full.rsvp) {
-            this.event.rsvp = full.rsvp;
-            m.redraw();
-          }
-        })
-        .catch(() => {});
+    this.refresh();
+  }
+
+  /**
+   * The grid passes a list-endpoint event, which omits the attendee roster and
+   * the formatted description. Take just those from the show endpoint (keeping
+   * the rest of the object intact so recurring occurrences keep their expanded
+   * dates). Also run after an edit, whose answer has no formatted description.
+   */
+  refresh() {
+    if (!this.event.id) {
+      this.detailLoaded = true;
+      return;
     }
+
+    showEvent(this.event.id)
+      .then((full) => {
+        if (full && full.id === this.event.id && full.rsvp) {
+          this.event.rsvp = full.rsvp;
+          this.event.descriptionHtml = full.descriptionHtml ?? null;
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        this.detailLoaded = true;
+        m.redraw();
+      });
   }
 
   startThread() {
@@ -113,7 +129,10 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
   content() {
     const ev = this.event;
     const cat = ev.category;
-    const rsvpOn = cat?.rsvp !== false;
+    // RSVP can be off for every event (admin), or for this event's category.
+    const rsvpOn = app.forum.attribute('ernestdefoe-calendar.rsvpEnabled') !== false && cat?.rsvp !== false;
+    const exportOn = app.forum.attribute('ernestdefoe-calendar.showExport') !== false;
+    const countdownOn = app.forum.attribute('ernestdefoe-calendar.showCountdown') !== false;
     const row = (icon: string, content: any) => (content ? m('.CalendarDetail-row', [m('i.icon.' + icon), m('span', content)]) : null);
 
     return m('.Modal-body.CalendarDetail', [
@@ -121,7 +140,9 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
 
       // Live countdown for events that haven't started yet (the global ticker in
       // countdowns.ts animates any .CalCountdown[data-deadline] it finds).
-      new Date(ev.start).getTime() > Date.now() ? m('.CalCountdown.CalCountdown--event', { 'data-deadline': ev.start }, t('starts_in')) : null,
+      countdownOn && new Date(ev.start).getTime() > Date.now()
+        ? m('.CalCountdown.CalCountdown--event', { 'data-deadline': ev.start }, t('starts_in'))
+        : null,
 
       m('.CalendarDetail-meta', [
         row('fas fa-clock', formatRangeWithSecond(ev) + (ev.recurring ? ' · ' + t('repeat_' + freqWord(ev.rrule)) : '')),
@@ -129,10 +150,10 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
         ev.url && (/^https?:\/\//i.test(ev.url) || (ev.url.startsWith('/') && !ev.url.startsWith('//')))
           ? m('.CalendarDetail-row', [m('i.icon.fas.fa-link'), m('a', { href: ev.url, target: '_blank', rel: 'noopener noreferrer' }, ev.url)])
           : null,
-        ev.author ? row('fas fa-user', t('organizer') + ' ' + ev.author.displayName) : null,
+        ev.organizer || ev.author ? row('fas fa-user', t('organizer') + ' ' + (ev.organizer || ev.author!.displayName)) : null,
       ]),
 
-      ev.description ? m('.CalendarDetail-desc', m.trust(safe(ev.description))) : null,
+      this.description(),
 
       // RSVP — unless the event's category has it off; a category can also
       // word the buttons its own way (then the lists use that wording too).
@@ -150,11 +171,15 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
 
       // Export + links
       m('.CalendarDetail-actions', [
-        m('a.Button.Button--icon', { href: ev.googleUrl, target: '_blank', rel: 'noopener' }, [
-          m('i.Button-icon.fab.fa-google'),
-          m('span.Button-label', t('add_to_google')),
-        ]),
-        m('a.Button.Button--icon', { href: abs(ev.icalUrl) }, [m('i.Button-icon.fas.fa-download'), m('span.Button-label', t('download_ics'))]),
+        exportOn
+          ? m('a.Button.Button--icon', { href: ev.googleUrl, target: '_blank', rel: 'noopener' }, [
+              m('i.Button-icon.fab.fa-google'),
+              m('span.Button-label', t('add_to_google')),
+            ])
+          : null,
+        exportOn
+          ? m('a.Button.Button--icon', { href: abs(ev.icalUrl) }, [m('i.Button-icon.fas.fa-download'), m('span.Button-label', t('download_ics'))])
+          : null,
         ev.discussionId
           ? m('a.Button.Button--icon', { href: app.route('discussion', { id: ev.discussionId }) }, [
               m('i.Button-icon.fas.fa-comments'),
@@ -180,6 +205,23 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
     ]);
   }
 
+  /**
+   * Plain text, or — with the admin's "format like posts" on — the HTML the
+   * server's formatter made (sanitised there, as a post's is). Until the show
+   * endpoint answers, a formatted description isn't drawn as raw Markdown.
+   */
+  description() {
+    const ev = this.event;
+    if (!ev.description) return null;
+
+    if (app.forum.attribute('ernestdefoe-calendar.formatDescriptions')) {
+      if (ev.descriptionHtml) return m('.CalendarDetail-desc.CalendarDetail-desc--formatted.Post-body', m.trust(ev.descriptionHtml));
+      if (!this.detailLoaded) return m('.CalendarDetail-desc.CalendarDetail-desc--loading', { 'aria-busy': 'true' });
+    }
+
+    return m('.CalendarDetail-desc', m.trust(safe(ev.description)));
+  }
+
   setRsvp(status: string) {
     const next = this.event.rsvp.mine === status ? 'none' : status;
     rsvp(this.event.id, next)
@@ -196,6 +238,7 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
       onsave: (ev: CalEvent) => {
         this.attrs.onchange?.();
         Object.assign(this.event, ev);
+        this.refresh();
       },
     });
   }

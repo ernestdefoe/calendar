@@ -4,6 +4,7 @@ import IndexSidebar from 'flarum/forum/components/IndexSidebar';
 import IndexPage from 'flarum/forum/components/IndexPage';
 import PostsUserPage from 'flarum/forum/components/PostsUserPage';
 import LinkButton from 'flarum/common/components/LinkButton';
+import Button from 'flarum/common/components/Button';
 import FieldSet from 'flarum/common/components/FieldSet';
 import UpcomingEvents from './components/UpcomingEvents';
 import ActivityHeatmap from './components/ActivityHeatmap';
@@ -38,6 +39,31 @@ app.initializers.add('ernestdefoe/calendar', () => {
       'calendar',
       LinkButton.component({ href: app.route('calendar'), icon: 'fas fa-calendar-days' }, app.translator.trans('ernestdefoe-calendar.forum.nav')),
       5
+    );
+  });
+
+  /*
+   * On the calendar page, "Add event" can take the top of the sidebar in
+   * place of "Start a Discussion", as Byobu does on private discussions. It
+   * keeps core's App-primaryControl, so on a phone it is the header's button.
+   * The page passes `calendarAddEvent` to its sidebar; elsewhere it's absent.
+   */
+  extend(IndexSidebar.prototype, 'items', function (this: any, items: any) {
+    const open = this.attrs?.calendarAddEvent;
+    if (!open || !items.has('newDiscussion')) return;
+
+    items.setContent(
+      'newDiscussion',
+      Button.component(
+        {
+          icon: 'fas fa-calendar-plus',
+          className: 'Button Button--primary IndexPage-newDiscussion CalendarPage-sidebarAdd',
+          itemClassName: 'App-primaryControl',
+          'aria-label': app.translator.trans('ernestdefoe-calendar.forum.add_event'),
+          onclick: open,
+        },
+        app.translator.trans('ernestdefoe-calendar.forum.add_event')
+      )
     );
   });
 
@@ -112,7 +138,10 @@ app.initializers.add('ernestdefoe/calendar', () => {
     const cadenceIsDrawing =
       'ernestdefoe-cadence' in ((window as any).flarum?.extensions ?? {}) && app.forum.attribute<boolean>('cadenceShowOnProfile') !== false;
 
-    const heatmap = this.user && !cadenceIsDrawing ? m('.PostsUserPage-heatmap', m(ActivityHeatmap, { userId: this.user.id() })) : null;
+    const heatmap =
+      this.user && !cadenceIsDrawing && app.forum.attribute('ernestdefoe-calendar.showProfileHeatmap') !== false
+        ? m('.PostsUserPage-heatmap', m(ActivityHeatmap, { userId: this.user.id() }))
+        : null;
 
     return [heatmap, original()];
   });

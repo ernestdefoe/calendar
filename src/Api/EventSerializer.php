@@ -62,6 +62,8 @@ class EventSerializer
             'occurrence' => $occurrence?->toIso8601String(),
             'category' => $category,
             'author' => $author,
+            // The "Organized by" name a manager set; null = the author.
+            'organizer' => $event->organizer_name ?: null,
             'discussionId' => $event->discussion_id ? (int) $event->discussion_id : null,
             'rsvp' => [
                 'going' => (int) ($rsvp['going'] ?? 0),

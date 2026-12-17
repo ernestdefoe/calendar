@@ -44,7 +44,9 @@
     padding: 7px 14px; font-weight: 600; color: @cal-muted;
     &.is-active { background: var(--primary-color, #3b5bdb); color: #fff; }
   }
-  &-filter { width: auto; min-width: 140px; }
+  // Height from its text: phones get core's 16px inputs (no zoom on focus),
+  // and 16px text in a fixed 36px select was clipped at the bottom.
+  &-filter { width: auto; min-width: 140px; height: auto; min-height: 36px; padding-top: 5px; padding-bottom: 5px; }
   &-subscribe { margin-left: auto; }
 
   &-empty { text-align: center; padding: 60px 0; color: @cal-muted; }
@@ -213,6 +215,20 @@
   &-meta { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
   &-row { display: flex; align-items: center; gap: 10px; .icon { color: @cal-muted; width: 16px; text-align: center; } }
   &-desc { margin: 14px 0; line-height: 1.6; }
+  // Formatted like a post: a post's own typography, kept inside the window.
+  // Links take the theme's colour from the post rules; text stays the body's.
+  &-desc--formatted {
+    color: var(--text-color);
+    font-size: inherit;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    > :first-child { margin-top: 0; }
+    > :last-child { margin-bottom: 0; }
+    img, iframe, video { max-width: 100%; height: auto; }
+    iframe { aspect-ratio: 16 / 9; }
+    pre { overflow-x: auto; }
+  }
+  &-desc--loading { min-height: 1.6em; }
   &-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   &-manage { display: flex; gap: 8px; margin-top: 12px; border-top: 1px solid @cal-border; padding-top: 12px; }
   // 🚨 --error-color, NOT --alert-error-color. The latter is the foreground
@@ -286,6 +302,7 @@
 
   &-field { display: flex; flex-direction: column; gap: 5px; }
   &-label { font-size: 13px; font-weight: 600; color: @cal-muted; }
+  &-help { font-size: 12px; color: @cal-muted; margin: 0; }
 
   // All-day pill toggle.
   &-toggle {

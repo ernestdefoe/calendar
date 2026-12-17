@@ -8,6 +8,8 @@ export interface CalEvent {
   title: string;
   slug: string;
   description?: string | null;
+  /** The description formatted like a post (show endpoint, when the admin turned it on). */
+  descriptionHtml?: string | null;
   start: string;
   end?: string | null;
   allDay: boolean;
@@ -20,6 +22,8 @@ export interface CalEvent {
   occurrence?: string | null;
   category?: CalCategory | null;
   author?: { id: number; username: string; displayName: string; avatarUrl: string } | null;
+  /** The "Organized by" name a manager set; null = the author. */
+  organizer?: string | null;
   discussionId?: number | null;
   rsvp: { going: number; interested: number; mine: string | null; attendees?: RsvpAttendees };
   canEdit: boolean;

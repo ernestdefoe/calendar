@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $url
  * @property string|null $cover_url
  * @property string|null $rrule
+ * @property string|null $organizer_name
  * @property bool $is_published
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at

@@ -6,6 +6,8 @@ use ErnestDefoe\Calendar\Api\EventSerializer;
 use ErnestDefoe\Calendar\Attendees;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\EventRsvp;
+use ErnestDefoe\Calendar\Options;
+use Flarum\Formatter\Formatter;
 use Flarum\Http\RequestUtil;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
@@ -17,7 +19,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** GET /api/calendar/events/{id} — single event with RSVP counts. */
 class ShowEventController implements RequestHandlerInterface
 {
-    public function __construct(private Attendees $attendees)
+    public function __construct(private Attendees $attendees, private Options $options, private Formatter $formatter)
     {
     }
 
@@ -49,9 +51,22 @@ class ShowEventController implements RequestHandlerInterface
             'going' => (int) ($rows[EventRsvp::GOING]->c ?? 0),
             'interested' => (int) ($rows[EventRsvp::INTERESTED]->c ?? 0),
             'mine' => $rows->first(fn ($r) => (int) $r->mine === 1)?->status,
-            'attendees' => $this->attendees->build($id),
+            // With RSVP off for every event nobody is listed, so skip the roster.
+            'attendees' => $this->options->rsvpEnabled() ? $this->attendees->build($id) : null,
         ];
 
-        return new JsonResponse(['data' => EventSerializer::serialize($event, $actor, null, $rsvp)]);
+        $data = EventSerializer::serialize($event, $actor, null, $rsvp);
+
+        // Formatted like a post: the event window opens through this endpoint,
+        // so only this one event is parsed per request, never a whole month.
+        if ($this->options->formatDescriptions() && trim((string) $event->description) !== '') {
+            $data['descriptionHtml'] = $this->formatter->render(
+                $this->formatter->parse((string) $event->description, null, $event->user),
+                null,
+                $request
+            );
+        }
+
+        return new JsonResponse(['data' => $data]);
     }
 }

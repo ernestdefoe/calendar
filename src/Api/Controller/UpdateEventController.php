@@ -34,7 +34,7 @@ class UpdateEventController implements RequestHandlerInterface
         }
 
         $attrs = (array) Arr::get((array) $request->getParsedBody(), 'data.attributes', []);
-        $this->input->apply($event, $attrs, false);
+        $this->input->apply($event, $attrs, false, $actor);
         $event->save();
         $this->discussions->syncTitle($event);
         $this->events->dispatch(new EventSaved($event, $actor));

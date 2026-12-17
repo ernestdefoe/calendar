@@ -79,7 +79,17 @@ return [
         ->serializeToForum('ernestdefoe-calendar.indexWidgetCount', 'ernestdefoe-calendar.index_widget_count', fn ($v) => (int) ($v ?: 5))
         ->serializeToForum('ernestdefoe-calendar.showPulseWidget', 'ernestdefoe-calendar.show_pulse_widget', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
         ->serializeToForum('ernestdefoe-calendar.showMemoriesWidget', 'ernestdefoe-calendar.show_memories_widget', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
-        ->serializeToForum('ernestdefoe-calendar.showCelebrationsWidget', 'ernestdefoe-calendar.show_celebrations_widget', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN)),
+        ->serializeToForum('ernestdefoe-calendar.showCelebrationsWidget', 'ernestdefoe-calendar.show_celebrations_widget', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        // What the calendar page and the event window show. Each one that is
+        // on by default reads an unset value as on, so a forum that never saved
+        // it keeps the buttons it had.
+        ->serializeToForum('ernestdefoe-calendar.sidebarAddEvent', 'ernestdefoe-calendar.sidebar_add_event', fn ($v) => filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        ->serializeToForum('ernestdefoe-calendar.showSubscribe', 'ernestdefoe-calendar.show_subscribe', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        ->serializeToForum('ernestdefoe-calendar.showExport', 'ernestdefoe-calendar.show_export_buttons', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        ->serializeToForum('ernestdefoe-calendar.showCountdown', 'ernestdefoe-calendar.show_countdown', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        ->serializeToForum('ernestdefoe-calendar.rsvpEnabled', 'ernestdefoe-calendar.rsvp_enabled', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        ->serializeToForum('ernestdefoe-calendar.formatDescriptions', 'ernestdefoe-calendar.format_descriptions', fn ($v) => filter_var($v, FILTER_VALIDATE_BOOLEAN))
+        ->serializeToForum('ernestdefoe-calendar.showProfileHeatmap', 'ernestdefoe-calendar.show_profile_heatmap', fn ($v) => $v === null ? true : filter_var($v, FILTER_VALIDATE_BOOLEAN)),
 
     (new Extend\ApiResource(ForumResource::class))
         ->fields(function () {

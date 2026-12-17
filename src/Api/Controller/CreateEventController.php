@@ -34,7 +34,7 @@ class CreateEventController implements RequestHandlerInterface
 
         $event = new Event();
         $event->user_id = $actor->id;
-        $this->input->apply($event, $attrs, true);
+        $this->input->apply($event, $attrs, true, $actor);
 
         // EventInput picks a unique slug with a check-then-insert; under
         // concurrency two requests can pass the check and collide on the unique

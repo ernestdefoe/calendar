@@ -138,6 +138,8 @@ class EventDiscussion
         $when = $this->dates->when($start, (bool) $event->all_day, $tz, $locale, $dateLocale);
 
         $organiser = $event->user_id && (int) $event->user_id !== (int) $author->id ? $event->user : null;
+        // A name a calendar manager set always shows: it is who runs the event.
+        $organiserName = $event->organizer_name ?: ($organiser ? ($organiser->display_name ?: $organiser->username) : null);
 
         $lines = array_filter([
             // The cover goes first, so it is the post's first picture: themes
@@ -148,7 +150,7 @@ class EventDiscussion
             '📅 '.$when,
             $event->location ? '📍 '.$event->location : null,
             // Posted by another account, the thread would not say who runs it.
-            $organiser ? '👤 '.($organiser->display_name ?: $organiser->username) : null,
+            $organiserName ? '👤 '.$organiserName : null,
             '🗓️ '.$this->url->to('forum')->route('calendar').'?event='.$event->id,
         ]);
 

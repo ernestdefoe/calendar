@@ -97,12 +97,20 @@ php flarum cache:clear
 | **Forum pulse exclusions** | Leave groups or named members (bots, feed importers) out of the pulse chart and leaderboard. |
 | **On this day exclusions** | Never resurface discussions from chosen tags — e.g. read-only ones nobody can reply in. |
 | **Link discussion** | Auto-create a discussion thread for each new event (for comments). |
+| **Add event in the sidebar** | On the calendar page, "Add event" takes the top of the sidebar (and the phone header) in place of "Start a Discussion". Off by default. |
+| **Subscribe, Google and .ics buttons** | Hide the "Subscribe (iCal feed)" button on the calendar page, and the "Add to Google Calendar" / "Download .ics" buttons on events. The feed keeps working. |
+| **"Starts in" countdown** | Show or hide the countdown on upcoming events. |
+| **RSVP buttons** | Turn RSVP off for every event; on, each category can still turn its own off. |
+| **Format descriptions like posts** | Markdown, BBCode, links and media embeds in event descriptions, with your forum's own formatting. Off by default (plain text). |
+| **Activity map on profiles** | Show or hide the activity heatmap on member profiles. |
 | **Categories** | Add / rename / recolour / delete colour-coded categories. |
 
 Two permissions are added under **Admin → Permissions**:
 
 - **Create calendar events** — who can add events.
-- **Manage all calendar events** — who can edit/delete events they don't own.
+- **Manage all calendar events** — who can edit/delete events they don't own,
+  and set an event's "Organized by" name (a club, or the member it's for when
+  someone else posted it).
 
 A fresh install lets Members create events (unless a group already has the
 permission); managing stays with admins until you grant it. Updating a forum
