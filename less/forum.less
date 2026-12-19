@@ -47,7 +47,7 @@
   // Height from its text: phones get core's 16px inputs (no zoom on focus),
   // and 16px text in a fixed 36px select was clipped at the bottom.
   &-filter { width: auto; min-width: 140px; height: auto; min-height: 36px; padding-top: 5px; padding-bottom: 5px; }
-  &-subscribe { margin-left: auto; }
+  &-subscribe { margin-inline-start: auto; }
 
   &-empty { text-align: center; padding: 60px 0; color: @cal-muted; }
 }
@@ -73,9 +73,9 @@
    */
   &-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   &-cell {
-    min-height: 104px; min-width: 0; padding: 6px; border-top: 1px solid @cal-border; border-left: 1px solid @cal-border;
+    min-height: 104px; min-width: 0; padding: 6px; border-top: 1px solid @cal-border; border-inline-start: 1px solid @cal-border;
     display: flex; flex-direction: column; gap: 4px;
-    &:nth-child(7n + 1) { border-left: 0; }
+    &:nth-child(7n + 1) { border-inline-start: 0; }
     &.is-out { opacity: .45; }
     &.is-today { background: @cal-today; }
   }
@@ -84,11 +84,11 @@
 }
 
 .CalendarChip {
-  display: flex; align-items: center; gap: 5px; width: 100%; text-align: left;
+  display: flex; align-items: center; gap: 5px; width: 100%; text-align: start;
   border: 0; border-radius: 6px; padding: 3px 7px; cursor: pointer; font-size: 12px;
   background: ~"color-mix(in srgb, var(--cal-accent, @{cal-accentFallback}) 16%, transparent)";
   color: var(--text-color, inherit);
-  border-left: 3px solid var(--cal-accent, @cal-accentFallback);
+  border-inline-start: 3px solid var(--cal-accent, @cal-accentFallback);
   overflow: hidden;
   &-time { font-weight: 700; opacity: .8; flex: none; }
   &-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -107,7 +107,7 @@
   &-week { padding-top: 8px; font-size: 11px; font-weight: 700; color: @cal-muted; font-variant-numeric: tabular-nums; }
   &-heads { display: flex; flex: 1; }
   &-dayhead {
-    flex: 1; text-align: center; padding: 8px 4px; border-left: 1px solid @cal-border;
+    flex: 1; text-align: center; padding: 8px 4px; border-inline-start: 1px solid @cal-border;
     display: flex; flex-direction: column; gap: 2px;
     &.is-today { background: @cal-today; }
   }
@@ -116,33 +116,33 @@
 
   // all-day strip
   &-allday { display: flex; border-bottom: 1px solid @cal-border; background: var(--control-bg, rgba(127, 127, 127, 0.04)); }
-  &-alldayLabel { width: @cal-gutter; flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; color: @cal-muted; padding: 6px 6px 0; text-align: right; }
+  &-alldayLabel { width: @cal-gutter; flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; color: @cal-muted; padding: 6px 6px 0; text-align: end; }
   &-alldayCells { display: flex; flex: 1; }
-  &-alldayCell { flex: 1; border-left: 1px solid @cal-border; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  &-alldayCell { flex: 1; border-inline-start: 1px solid @cal-border; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
   // scrollable body
   &-body { display: flex; max-height: 70vh; overflow-y: auto; }
   &-hours { width: @cal-gutter; flex: none; }
   &-hourlabel {
     height: @cal-hour; position: relative;
-    span { position: absolute; top: -7px; right: 8px; font-size: 11px; color: @cal-muted; }
+    span { position: absolute; top: -7px; inset-inline-end: 8px; font-size: 11px; color: @cal-muted; }
   }
   &-grid { display: flex; flex: 1; }
 
   &-col {
-    flex: 1; position: relative; border-left: 1px solid @cal-border; height: @cal-hour * 24;
+    flex: 1; position: relative; border-inline-start: 1px solid @cal-border; height: @cal-hour * 24;
     &.is-today { background: @cal-today; }
   }
-  &-line { position: absolute; left: 0; right: 0; border-top: 1px solid @cal-border; opacity: .55; }
+  &-line { position: absolute; inset-inline-start: 0; inset-inline-end: 0; border-top: 1px solid @cal-border; opacity: .55; }
 
-  &-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--alert-error-color, #e03131); z-index: 4;
-    &::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--alert-error-color, #e03131); } }
+  &-now { position: absolute; inset-inline-start: 0; inset-inline-end: 0; height: 2px; background: var(--alert-error-color, #e03131); z-index: 4;
+    &::before { content: ''; position: absolute; inset-inline-start: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--alert-error-color, #e03131); } }
 
   &-event {
-    position: absolute; overflow: hidden; cursor: pointer; text-align: left;
+    position: absolute; overflow: hidden; cursor: pointer; text-align: start;
     border: 0; border-radius: 6px; padding: 3px 6px; margin: 0 2px;
     background: ~"color-mix(in srgb, var(--cal-accent, @{cal-accentFallback}) 20%, var(--body-bg, #fff))";
-    border-left: 3px solid var(--cal-accent, @cal-accentFallback);
+    border-inline-start: 3px solid var(--cal-accent, @cal-accentFallback);
     color: var(--text-color, inherit); display: flex; flex-direction: column; gap: 1px; z-index: 2;
     &:hover { filter: brightness(1.05); z-index: 5; }
   }
@@ -245,7 +245,7 @@
     padding: 9px; font-weight: 600; cursor: pointer; color: var(--text-color, inherit);
     &.is-active { background: var(--primary-color, #3b5bdb); border-color: transparent; color: #fff; }
   }
-  &-count { margin-left: 6px; opacity: .75; font-variant-numeric: tabular-nums; }
+  &-count { margin-inline-start: 6px; opacity: .75; font-variant-numeric: tabular-nums; }
 }
 
 // ---- Attendee lists (with armory character info when available) ----
@@ -260,7 +260,7 @@
 }
 .CalendarAttendee {
   display: flex; align-items: center; gap: 8px;
-  border: 1px solid @cal-border; border-radius: 10px; padding: 5px 10px 5px 6px;
+  border: 1px solid @cal-border; border-radius: 10px; padding-block: 5px; padding-inline: 6px 10px;
   max-width: 100%;
 
   // The letter sits underneath and the avatar is laid over it, so a missing or
@@ -311,10 +311,11 @@
     &Track {
       position: relative; width: 38px; height: 22px; border-radius: 22px; flex: none;
       background: @cal-border; transition: background .15s ease;
-      &::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s ease; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+      &::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s ease; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
     }
     input:checked + &Track { background: var(--primary-color, #3b5bdb); }
     input:checked + &Track::after { transform: translateX(16px); }
+    &:dir(rtl) input:checked + &Track::after { transform: translateX(-16px); }
   }
 
   &-actions {
@@ -344,7 +345,7 @@
   border: 1px solid @cal-border;
 }
 .CalendarForm-coverRemove {
-  position: absolute; top: 8px; right: 8px;
+  position: absolute; top: 8px; inset-inline-end: 8px;
   background: rgba(0, 0, 0, 0.55) !important; color: #fff !important; border: 0;
 }
 .CalendarForm-coverControls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -389,7 +390,7 @@
   .CalendarGrid-agendaEmpty { color: @cal-muted; margin: 8px 0; }
   .CalendarChip-time { display: none; }
   .CalendarForm-grid { grid-template-columns: 1fr; }
-  .CalendarPage-subscribe { margin-left: 0; }
+  .CalendarPage-subscribe { margin-inline-start: 0; }
 }
 
 // ============================================================
@@ -420,7 +421,7 @@
   &-scroll { overflow-x: auto; padding-bottom: 4px; }
   &-cal { display: inline-block; }
   &-months { position: relative; height: 14px; margin-bottom: 3px; min-width: 100%; }
-  &-month { position: absolute; left: ~"calc(var(--col) * 15px)"; font-size: 10px; color: var(--muted-color, #8a8a8a); }
+  &-month { position: absolute; inset-inline-start: ~"calc(var(--col) * 15px)"; font-size: 10px; color: var(--muted-color, #8a8a8a); }
 
   &-grid { display: flex; gap: 3px; }
   &-week { display: flex; flex-direction: column; gap: 3px; }
@@ -462,7 +463,7 @@
   &-user { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; color: var(--text-color, inherit); }
   &-avatar { --size: 24px; flex: none; font-size: 11px; font-weight: 700; }
   &-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  &-count { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: @heat-accent; }
+  &-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: @heat-accent; }
   &-empty { color: var(--muted-color, #8a8a8a); font-size: 13px; margin: 4px 0; }
 }
 
@@ -561,7 +562,7 @@
   &-user { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-color, inherit); }
   &-avatar { --size: 24px; flex: none; font-size: 11px; font-weight: 700; }
   &-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  &-note { margin-left: auto; font-size: 12px; color: @cal-muted; flex: none; }
+  &-note { margin-inline-start: auto; font-size: 12px; color: @cal-muted; flex: none; }
 }
 
 .CalBirthday {
@@ -638,4 +639,9 @@
     &.is-selected { background: var(--primary-color, #3b5bdb); color: var(--button-primary-color, #fff); }
   }
   &-clear { margin-top: 6px; }
+}
+
+// The month arrows point the way the months go: mirrored right-to-left.
+:dir(rtl) .CalendarPage-header :is(.fa-chevron-left, .fa-chevron-right) {
+  transform: scaleX(-1);
 }
