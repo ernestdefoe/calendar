@@ -1,5 +1,6 @@
 import app from 'flarum/forum/app';
-import { num } from '../common/dates';
+import { UNITS, timeLeft, type Unit } from '../common/countdown';
+import { num, transNum } from '../common/dates';
 
 /**
  * Live countdowns. The formatter renders `[countdown=…]` as an inert
@@ -9,6 +10,8 @@ import { num } from '../common/dates';
  * countdowns rendered anywhere else (e.g. the event detail modal). New posts /
  * modals are picked up on the next tick, so there are no per-component hooks.
  */
+
+const LABELS: Record<Unit, string> = { d: 'cd_days', h: 'cd_hours', m: 'cd_mins', s: 'cd_secs' };
 
 let started = false;
 
@@ -42,7 +45,7 @@ function render(el: HTMLElement): void {
     return;
   }
 
-  if (el.getAttribute('data-init') !== '1') build(el);
+  if (el.getAttribute('data-init') !== '1') init(el);
 
   const diff = deadline - Date.now();
   if (diff <= 0) {
@@ -50,35 +53,43 @@ function render(el: HTMLElement): void {
     return;
   }
 
+  // Missing on the first tick, and when a finished countdown gets a later deadline.
+  if (!el.querySelector('.CalCountdown-clock')) build(el);
+
   el.setAttribute('data-state', 'live');
-  const secs = Math.floor(diff / 1000);
-  setNum(el, 'd', Math.floor(secs / 86400));
-  setNum(el, 'h', Math.floor((secs % 86400) / 3600));
-  setNum(el, 'm', Math.floor((secs % 3600) / 60));
-  setNum(el, 's', secs % 60);
+  timeLeft(diff).forEach(({ unit, value, shown }) => setUnit(el, unit, value, shown));
 }
 
-function build(el: HTMLElement): void {
+function init(el: HTMLElement): void {
   const label = (el.textContent || '').trim();
   el.setAttribute('data-init', '1');
   if (label) el.setAttribute('data-label', label);
+}
 
-  const unit = (u: string, lbl: string) =>
-    `<span class="CalCountdown-unit"><b class="CalCountdown-num" data-u="${u}">${num(0)}</b><i class="CalCountdown-lbl">${escapeHtml(lbl)}</i></span>`;
+function build(el: HTMLElement): void {
+  const label = el.getAttribute('data-label') || '';
+  const unit = (u: Unit) => `<span class="CalCountdown-unit" data-u="${u}"><b class="CalCountdown-num"></b><i class="CalCountdown-lbl"></i></span>`;
 
   el.innerHTML =
     (label ? `<span class="CalCountdown-caption">${escapeHtml(label)}</span>` : '') +
-    '<span class="CalCountdown-clock">' +
-    unit('d', tr('cd_days')) +
-    unit('h', tr('cd_hours')) +
-    unit('m', tr('cd_mins')) +
-    unit('s', tr('cd_secs')) +
-    '</span>';
+    `<span class="CalCountdown-clock">${UNITS.map(unit).join('')}</span>`;
 }
 
-function setNum(el: HTMLElement, u: string, v: number): void {
-  const n = el.querySelector('.CalCountdown-num[data-u="' + u + '"]');
-  if (n) n.textContent = num(v, u === 'd' ? 1 : 2);
+/** Writes only what changed: most ticks, that is the seconds' digits alone. */
+function setUnit(el: HTMLElement, u: Unit, value: number, shown: boolean): void {
+  const unit = el.querySelector<HTMLElement>(`.CalCountdown-unit[data-u="${u}"]`);
+  if (!unit) return;
+
+  if (unit.hidden === shown) unit.hidden = !shown;
+
+  const [digits, label] = Array.from(unit.children);
+  const text = num(value, u === 'd' ? 1 : 2);
+  if (digits.textContent === text) return;
+  digits.textContent = text;
+
+  // The word follows the number: "1 day", "2 days".
+  const word = transNum(LABELS[u], { count: value });
+  if (label.textContent !== word) label.textContent = word;
 }
 
 function setDone(el: HTMLElement): void {

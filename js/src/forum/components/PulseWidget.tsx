@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import { CalWidgetSkeleton, measure } from './CalSkeleton';
 import { forumPulse, type ForumPulse, type PulseLeader } from '../../common/api';
 import { bind } from '../../common/widgetData';
-import { num } from '../../common/dates';
+import { num, transNum } from '../../common/dates';
 import { asUser } from '../../common/users';
 import Avatar from 'flarum/common/components/Avatar';
 
@@ -69,7 +69,7 @@ const PulseWidget = {
     const weeks = Math.max(6, Math.min(20, Number(a.weeks) || 14));
 
     return m('.CalPulse', measure('CalPulse'), [
-      m('.CalPulse-head', [m('h4.CalPulse-title', title), d ? m('span.CalPulse-total', t('pulse_total', { count: num(d.total) })) : null]),
+      m('.CalPulse-head', [m('h4.CalPulse-title', title), d ? m('span.CalPulse-total', transNum('pulse_total', { count: d.total })) : null]),
 
       !d
         ? m(CalWidgetSkeleton, { block: 'CalPulse', bar: 'CalPulse-skel', rows: 4, fallback: 176 })

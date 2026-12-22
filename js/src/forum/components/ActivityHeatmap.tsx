@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import { CalWidgetSkeleton, measure } from './CalSkeleton';
 import { userActivity, type UserActivity } from '../../common/api';
 import { load, peek } from '../../common/widgetData';
-import { loc, dateLoc, num, monthOf } from '../../common/dates';
+import { loc, dateLoc, num, transNum, monthOf } from '../../common/dates';
 
 declare const m: any;
 const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calendar.forum.' + k, p);
@@ -126,10 +126,10 @@ const ActivityHeatmap = {
 
     return m('.CalHeat', measure('CalHeat'), [
       m('.CalHeat-head', [
-        stat(d.total, t('heat_contributions')),
-        stat([num(d.streak.current), m('span.CalHeat-fire', ' 🔥')], t('heat_current_streak')),
-        stat(d.streak.longest, t('heat_longest_streak')),
-        stat(d.activeDays, t('heat_active_days')),
+        stat(d.total, 'heat_contributions'),
+        stat(d.streak.current, 'heat_current_streak', m('span.CalHeat-fire', ' 🔥')),
+        stat(d.streak.longest, 'heat_longest_streak'),
+        stat(d.activeDays, 'heat_active_days'),
       ]),
 
       m(
@@ -172,8 +172,8 @@ const ActivityHeatmap = {
   },
 };
 
-function stat(value: any, label: string) {
-  return m('.CalHeat-stat', [m('span.CalHeat-statNum', typeof value === 'number' ? num(value) : value), m('span.CalHeat-statLbl', label)]);
+function stat(value: number, key: string, icon: any = null) {
+  return m('.CalHeat-stat', [m('span.CalHeat-statNum', [num(value), icon]), m('span.CalHeat-statLbl', transNum(key, { count: value }))]);
 }
 
 export default ActivityHeatmap;

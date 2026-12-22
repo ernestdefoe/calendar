@@ -498,7 +498,7 @@
 
   &-caption { font-size: 12.5px; font-weight: 700; color: @cal-muted; text-transform: uppercase; letter-spacing: .04em; }
   &-clock { display: inline-flex; gap: 14px; }
-  &-unit { display: inline-flex; flex-direction: column; align-items: center; min-width: 42px; }
+  &-unit { display: inline-flex; flex-direction: column; align-items: center; min-width: 42px; &[hidden] { display: none; } }
   &-num {
     font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
     color: var(--primary-color, #3b5bdb);

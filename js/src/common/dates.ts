@@ -134,6 +134,17 @@ export function num(n: number, minDigits = 1): string {
 }
 
 /**
+ * A `forum.*` string that depends on a number. The number is passed as a number,
+ * so the string can pick a plural form ("{count, plural, one {…} other {…}}"),
+ * and any number the string prints comes out in the forum's own numerals.
+ */
+export function transNum(key: string, params: Record<string, number>): string {
+  const parts = app.translator.trans('ernestdefoe-calendar.forum.' + key, params) as unknown;
+
+  return (Array.isArray(parts) ? parts : [parts]).map((p) => (typeof p === 'number' ? num(p) : String(p))).join('');
+}
+
+/**
  * The locale to format DATES in: the forum's, unless the admin chose a day or
  * month order. Intl cannot be told an order, but the region decides it — so
  * the forum's language with a GB region reads "31 December 2026" and with a US
