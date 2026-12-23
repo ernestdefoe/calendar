@@ -12,8 +12,12 @@ use Carbon\Carbon;
 use ErnestDefoe\Calendar\Event;
 use Flarum\Search\Database\AbstractSearcher;
 use Flarum\Search\Database\DatabaseSearchState;
+use Flarum\Search\SearchCriteria;
+use Flarum\Search\SearchResults;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
 
 /**
  * Finds events the actor may see: what is on or coming up first, soonest
@@ -22,9 +26,47 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class EventSearcher extends AbstractSearcher
 {
+    /** MySQL and MariaDB: "Can't find FULLTEXT index matching the column list". */
+    private const NO_FULLTEXT_INDEX = 1191;
+
+    /** Set while a search runs without the full-text indexes. */
+    private ?string $titleStart = null;
+
     public function getQuery(User $actor): Builder
     {
-        return Event::whereVisibleTo($actor)->select('calendar_events.*');
+        $query = Event::whereVisibleTo($actor)->select('calendar_events.*');
+
+        if ($this->titleStart !== null) {
+            FulltextFilter::titleStartsWith($query, $this->titleStart);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Between updating the extension and running its migrations the full-text
+     * indexes aren't there. The forum's search window must not fail for that,
+     * so until then titles that start with the search are found.
+     */
+    public function search(SearchCriteria $criteria): SearchResults
+    {
+        try {
+            return parent::search($criteria);
+        } catch (QueryException $e) {
+            if (($e->errorInfo[1] ?? null) !== self::NO_FULLTEXT_INDEX) {
+                throw $e;
+            }
+        }
+
+        $byTitle = clone $criteria;
+        $byTitle->filters = Arr::except($criteria->filters, 'q');
+        $this->titleStart = trim((string) $criteria->filters['q']);
+
+        try {
+            return parent::search($byTitle);
+        } finally {
+            $this->titleStart = null;
+        }
     }
 
     protected function applySort(DatabaseSearchState $state, ?array $sort = null, bool $sortIsDefault = false): void

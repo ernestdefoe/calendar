@@ -164,6 +164,41 @@ class EventSearchTest extends TestCase
         $this->assertSame([1], $this->ids(['filter' => ['q' => 'co-op']]));
     }
 
+    /**
+     * Between `composer update` and `php flarum migrate` the indexes aren't
+     * there yet, and MySQL refuses MATCH without one.
+     */
+    #[Test]
+    public function a_search_before_the_migration_ran_finds_titles_instead_of_failing()
+    {
+        $this->seed();
+        $db = $this->database();
+        $mysql = in_array($db->getDriverName(), ['mysql', 'mariadb'], true);
+        $indexes = [
+            'calendar_events_search' => ['title', 'description', 'location'],
+            'calendar_events_search_no_place' => ['title', 'description'],
+        ];
+        $change = function (callable $each) use ($db, $indexes, $mysql) {
+            // Changing a table ends MySQL's transaction, so step out of it.
+            $db->rollBack();
+            foreach ($mysql ? $indexes : [] as $name => $columns) {
+                $db->getSchemaBuilder()->table('calendar_events', fn ($table) => $each($table, $db->getTablePrefix().$name, $columns));
+            }
+            $db->beginTransaction();
+        };
+
+        $change(fn ($table, string $name) => $table->dropFullText($name));
+
+        try {
+            $this->assertSame([10], $this->ids(['filter' => ['q' => 'chess']]));
+            $this->assertSame([2], $this->ids(['filter' => ['q' => 'gala reh', 'category' => 'music']]));
+            $this->assertSame([], $this->ids(['filter' => ['q' => 'secret']]), 'Drafts stay hidden');
+            $this->assertSame([], $this->ids(['filter' => ['q' => 'zeppelin']]));
+        } finally {
+            $change(fn ($table, string $name, array $columns) => $table->fullText($columns, $name));
+        }
+    }
+
     #[Test]
     public function cjk_mode_matches_inside_text()
     {

@@ -52,6 +52,16 @@ class FulltextFilter extends AbstractFulltextFilter
         return array_slice(array_values(array_unique($words)), 0, self::MAX_WORDS);
     }
 
+    /**
+     * MySQL and MariaDB only, for searches the full-text index can't answer.
+     *
+     * @param Builder<Event> $query
+     */
+    public static function titleStartsWith(Builder $query, string $text): void
+    {
+        $query->where('calendar_events.title', 'like', addcslashes($text, '%_\\').'%');
+    }
+
     public function search(SearchState $state, string $value): void
     {
         $query = $state->getQuery();
@@ -89,7 +99,7 @@ class FulltextFilter extends AbstractFulltextFilter
 
         // Only short or common words ("co-op"): titles that start with the first.
         if (! $indexed) {
-            $query->where('calendar_events.title', 'like', str_replace('_', '\_', $words[0]).'%');
+            self::titleStartsWith($query, $words[0]);
 
             return;
         }
