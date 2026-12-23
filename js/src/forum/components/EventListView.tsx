@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
-import { formatRange, loc, eventDate, endsAt, dayNum } from '../../common/dates';
+import { endsAt } from '../../common/dates';
+import { eventRow } from './eventRow';
 import { type CalEvent } from '../../common/api';
 
 declare const m: any;
@@ -21,19 +22,7 @@ export default class EventListView extends Component {
 
     return m(
       'ul.CalendarList',
-      upcoming.map((ev) =>
-        m('li.CalendarList-item', { onclick: () => onEvent(ev) }, [
-          m('.CalendarList-date', { style: ev.category ? { '--cal-accent': ev.category.color } : undefined }, [
-            m('span.CalendarList-mon', eventDate(ev, ev.start).toLocaleDateString(loc(), { month: 'short' })),
-            m('span.CalendarList-day', dayNum(eventDate(ev, ev.start))),
-          ]),
-          m('.CalendarList-body', [
-            m('span.CalendarList-name', ev.title),
-            m('span.CalendarList-meta', formatRange(ev)),
-            ev.location ? m('span.CalendarList-loc', [m('i.icon.fas.fa-location-dot'), ' ', ev.location]) : null,
-          ]),
-        ])
-      )
+      upcoming.map((ev) => m('li.CalendarList-item', { onclick: () => onEvent(ev) }, eventRow(ev)))
     );
   }
 }

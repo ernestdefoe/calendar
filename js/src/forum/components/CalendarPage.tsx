@@ -1,14 +1,18 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
+import Input from 'flarum/common/components/Input';
+import extractText from 'flarum/common/utils/extractText';
 import PageStructure from 'flarum/forum/components/PageStructure';
 import IndexSidebar from 'flarum/forum/components/IndexSidebar';
 import CalSkeleton, { measure } from './CalSkeleton';
 import MonthGrid from './MonthGrid';
 import TimeGrid from './TimeGrid';
 import EventListView from './EventListView';
-import { listEvents, showEvent, feedUrl, type CalEvent, type CalCategory } from '../../common/api';
-import { monthMatrix, monthLabel, weekDays, weekRangeLabel, dayTitle, startOfDay, addDays, shiftMonth, monthOf } from '../../common/dates';
+import { hitGroups, hitLink } from './eventRow';
+import { searchable } from '../search';
+import { listEvents, showEvent, searchEvents, feedUrl, type CalEvent, type CalCategory, type EventHit } from '../../common/api';
+import { monthMatrix, monthLabel, weekDays, weekRangeLabel, dayTitle, startOfDay, addDays, shiftMonth, monthOf, eventDate } from '../../common/dates';
 
 declare const m: any;
 const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calendar.forum.' + k, p);
@@ -28,20 +32,83 @@ export default class CalendarPage extends Page {
   category = '';
   loading = true;
 
+  /** What is typed in the search field; `hits` is null while the calendar shows. */
+  query = '';
+  hits: EventHit[] | null = null;
+  moreHits = false;
+  searching = false;
+  private searchTimer?: number;
+  private searchRun = 0;
+
   oninit(vnode: any) {
     super.oninit(vnode);
     this.cursor = new Date();
     this.mode = (app.forum.attribute('ernestdefoe-calendar.defaultView') as Mode) || 'month';
     app.setTitle(t('page_title'));
-    this.load();
 
-    // /calendar?event=12 — the link an event's discussion carries back here.
+    // /calendar?event=12 — the link a search result and an event's discussion
+    // carry here. The calendar opens where the event is, on its next date.
     const id = parseInt(m.route.param('event'), 10);
     if (id) {
-      showEvent(id)
-        .then((ev) => this.openEvent(ev))
-        .catch(() => {});
+      showEvent(id, true)
+        .then((ev) => {
+          this.cursor = eventDate(ev, ev.start);
+          this.openEvent(ev);
+        })
+        .catch(() => {})
+        .finally(() => this.load());
+    } else {
+      this.load();
     }
+
+    // /calendar?q=quiz — "All events matching" in the forum's search window.
+    this.query = m.route.param('q') || '';
+    if (searchable(this.query)) this.search();
+  }
+
+  onremove(vnode: any) {
+    super.onremove(vnode);
+    window.clearTimeout(this.searchTimer);
+  }
+
+  /** Search as it is typed; emptying the field brings the calendar back. */
+  type(query: string) {
+    this.query = query;
+    window.clearTimeout(this.searchTimer);
+    // Kept in the address, so a search can be shared and survives a reload.
+    window.history.replaceState(window.history.state, '', app.route('calendar', searchable(query) ? { q: query.trim() } : {}));
+
+    if (searchable(query)) {
+      this.searching = true;
+      this.searchTimer = window.setTimeout(() => this.search(), 250);
+    } else {
+      this.searchRun++;
+      this.searching = false;
+      this.hits = null;
+    }
+  }
+
+  search(more = false) {
+    const run = ++this.searchRun;
+    this.searching = true;
+
+    searchEvents(this.query.trim(), 20, more ? this.hits!.length : 0, this.category)
+      .then((found) => {
+        if (run !== this.searchRun) return; // typed on since: a newer search is out
+        this.hits = more ? [...this.hits!, ...found.hits] : found.hits;
+        this.moreHits = found.more;
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (run === this.searchRun) this.searching = false;
+        m.redraw();
+      });
+  }
+
+  /** After an event, or the category, changed: whatever is on screen. */
+  refresh() {
+    this.load();
+    if (this.hits) this.search();
   }
 
   weekStart(): number {
@@ -100,15 +167,16 @@ export default class CalendarPage extends Page {
   }
 
   setMode(mode: Mode) {
+    if (this.query) this.type('');
     this.mode = mode;
     this.load();
   }
 
   openCreate(day?: Date) {
-    app.modal.show(() => import('./EventFormModal'), { day, onsave: () => this.load() });
+    app.modal.show(() => import('./EventFormModal'), { day, onsave: () => this.refresh() });
   }
   openEvent(ev: CalEvent) {
-    app.modal.show(() => import('./EventDetailModal'), { event: ev, onchange: () => this.load() });
+    app.modal.show(() => import('./EventDetailModal'), { event: ev, onchange: () => this.refresh() });
   }
 
   view() {
@@ -120,7 +188,7 @@ export default class CalendarPage extends Page {
      */
     return m(PageStructure, { className: 'CalendarPage', sidebar: () => m(IndexSidebar, { calendarAddEvent: this.sidebarAdd() }) }, [
       this.header(),
-      this.loading ? m(CalSkeleton) : this.body(),
+      this.hits ? this.results(this.hits) : this.loading ? m(CalSkeleton) : this.body(),
     ]);
   }
 
@@ -133,6 +201,37 @@ export default class CalendarPage extends Page {
     const on = app.forum.attribute('ernestdefoe-calendar.sidebarAddEvent') && app.forum.attribute('canCreateEvent');
 
     return on ? () => this.openCreate() : undefined;
+  }
+
+  results(hits: EventHit[]) {
+    if (!hits.length) return m('.CalendarPage-empty', { role: 'status' }, t('search_none'));
+
+    const open = (hit: EventHit) =>
+      showEvent(hit.id, true)
+        .then((ev) => this.openEvent(ev))
+        .catch(() => {});
+
+    return m('.CalendarPage-results', [
+      hitGroups(hits).map(({ heading, hits }) => [
+        m('h2.CalendarPage-resultsHeading', heading),
+        m(
+          'ul.CalendarList',
+          hits.map((hit) =>
+            m(
+              'li',
+              { key: hit.id },
+              hitLink(hit, this.query, () => open(hit))
+            )
+          )
+        ),
+      ]),
+      this.moreHits
+        ? m(
+            '.CalendarPage-more',
+            Button.component({ className: 'Button', loading: this.searching, onclick: () => this.search(true) }, t('search_more'))
+          )
+        : null,
+    ]);
   }
 
   /** Render the active view via its dedicated component. */
@@ -161,6 +260,7 @@ export default class CalendarPage extends Page {
   }
 
   title(): string {
+    if (this.hits) return extractText(t('search_results', { query: this.query.trim() }));
     if (this.mode === 'month') return monthLabel(this.cursor);
     if (this.mode === 'week') return weekRangeLabel(weekDays(this.cursor, this.weekStart()));
     if (this.mode === 'day') return dayTitle(this.cursor);
@@ -170,7 +270,7 @@ export default class CalendarPage extends Page {
   header() {
     // Already at the top of the sidebar (and the phone header) when moved there.
     const canCreate = app.forum.attribute('canCreateEvent') && !this.sidebarAdd();
-    const navable = this.mode !== 'list';
+    const navable = this.mode !== 'list' && !this.hits;
     return m('.CalendarPage-header', [
       m('.CalendarPage-titlebar', [
         m('h1.CalendarPage-title', this.title()),
@@ -197,12 +297,23 @@ export default class CalendarPage extends Page {
                 'aria-label': t('field_category'),
                 onchange: (e: any) => {
                   this.category = e.target.value;
-                  this.load();
+                  this.refresh();
                 },
               },
               [m('option', { value: '' }, t('filter_all')), ...this.categories.map((c) => m('option', { value: c.slug }, c.name))]
             )
           : null,
+        m(Input, {
+          className: 'CalendarPage-search',
+          type: 'search',
+          prefixIcon: 'fas fa-search',
+          clearable: true,
+          loading: this.searching,
+          value: this.query,
+          placeholder: extractText(t('search_placeholder')),
+          ariaLabel: extractText(t('search_placeholder')),
+          onchange: (value: string) => this.type(value),
+        }),
         app.forum.attribute('ernestdefoe-calendar.showSubscribe') !== false
           ? m('a.Button.Button--icon.CalendarPage-subscribe', { href: feedUrl(), title: t('subscribe') as string }, [m('i.Button-icon.fas.fa-rss')])
           : null,
@@ -216,7 +327,7 @@ export default class CalendarPage extends Page {
 
 function tab(page: CalendarPage, mode: Mode, label: string) {
   return m(
-    'button.Button.CalendarPage-view' + (page.mode === mode ? '.is-active' : ''),
+    'button.Button.CalendarPage-view' + (page.mode === mode && !page.hits ? '.is-active' : ''),
     {
       type: 'button',
       onclick: () => page.setMode(mode),

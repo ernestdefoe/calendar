@@ -31,6 +31,15 @@ export interface CalEvent {
   googleUrl: string;
 }
 
+/**
+ * An event as a search result: once, on its next date (or its last, when over).
+ * `excerpt` is the part of the description that matched, if any did.
+ */
+export type EventHit = Pick<CalEvent, 'id' | 'title' | 'start' | 'end' | 'allDay' | 'recurring' | 'location' | 'category'> & {
+  past: boolean;
+  excerpt: string | null;
+};
+
 export interface RsvpAttendee extends BasicUser {
   id: number;
   /** Main WoW character from ernestdefoe/armory, when installed. */
@@ -125,8 +134,20 @@ export function listEvents(from: Date, to: Date, category?: string): Promise<{ d
   return app.request<any>({ method: 'GET', url: api('/calendar/events?' + qs.toString()) });
 }
 
-export function showEvent(id: number): Promise<CalEvent> {
-  return app.request<any>({ method: 'GET', url: api('/calendar/events/' + id) }).then((r: any) => r.data);
+/** One event; with `next`, a repeating one comes on its next date instead of its first. */
+export function showEvent(id: number, next = false): Promise<CalEvent> {
+  return app.request<any>({ method: 'GET', url: api('/calendar/events/' + id + (next ? '?next=1' : '')) }).then((r: any) => r.data);
+}
+
+/** Events matching `q`: coming up first, soonest first, then the ones that are over. */
+export function searchEvents(q: string, limit: number, offset = 0, category = ''): Promise<{ hits: EventHit[]; more: boolean }> {
+  return app
+    .request<any>({
+      method: 'GET',
+      url: api('/calendar-events'),
+      params: { filter: category ? { q, category } : { q }, page: { limit, offset } },
+    })
+    .then((r: any) => ({ hits: r.data.map((e: any) => ({ ...e.attributes, id: Number(e.id) })), more: !!r.links?.next }));
 }
 
 export function saveEvent(attrs: Record<string, unknown>, id?: number): Promise<CalEvent> {

@@ -311,6 +311,15 @@ export default [
         default: true,
       })
     )
+    // Both start at Everyone, who had these widgets before there was a permission.
+    .permission(
+      () => ({ icon: 'fas fa-clock-rotate-left', label: t('permission_memories'), permission: 'calendar.viewMemories', allowGuest: true }),
+      'view'
+    )
+    .permission(
+      () => ({ icon: 'fas fa-cake-candles', label: t('permission_celebrations'), permission: 'calendar.viewCelebrations', allowGuest: true }),
+      'view'
+    )
     .permission(() => ({ icon: 'fas fa-calendar-plus', label: t('permission_create'), permission: 'calendar.create' }), 'start')
     .permission(() => ({ icon: 'fas fa-calendar-check', label: t('permission_manage'), permission: 'calendar.manage' }), 'moderate')
     // Custom component (category CRUD) on the same settings page — the Flarum 2

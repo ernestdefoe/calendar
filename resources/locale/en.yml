@@ -25,6 +25,16 @@ ernestdefoe-calendar:
     view_discussion: Open discussion
     start_discussion: Start a discussion
 
+    # ---- search ----
+    search_tab: Events
+    search_placeholder: Search events
+    search_results: "Events matching “{query}”"
+    search_all: "All events matching “{query}”"
+    search_upcoming: Upcoming
+    search_past: Past
+    search_none: No events match your search.
+    search_more: Load more
+
     # ---- export ----
     export: Export
     add_to_google: Add to Google Calendar
@@ -266,6 +276,8 @@ ernestdefoe-calendar:
       category: Calendar category
       category_any: Any category
       category_help: Count only events in this category. Events attended counts events the member RSVP'd Going to, once each has ended; a recurring event counts once.
+    permission_memories: See “On this day”
+    permission_celebrations: See “Today’s celebrations” (birthdays and anniversaries)
     permission_create: Create calendar events
     permission_manage: Manage all calendar events
 

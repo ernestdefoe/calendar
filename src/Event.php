@@ -3,7 +3,9 @@
 namespace ErnestDefoe\Calendar;
 
 use Carbon\Carbon;
+use ErnestDefoe\Calendar\Recurrence\NextDate;
 use Flarum\Database\AbstractModel;
+use Flarum\Database\ScopeVisibilityTrait;
 use Flarum\Discussion\Discussion;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
@@ -40,6 +42,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Event extends AbstractModel
 {
+    use ScopeVisibilityTrait;
+
     protected $table = 'calendar_events';
 
     protected $casts = [
@@ -102,6 +106,14 @@ class Event extends AbstractModel
     public function isRecurring(): bool
     {
         return ! empty($this->rrule);
+    }
+
+    private ?NextDate $nextDate = null;
+
+    /** When it is on now or next, or was last; worked out once per loaded event. */
+    public function nextDate(?Carbon $now = null): NextDate
+    {
+        return $this->nextDate ??= NextDate::of($this, $now);
     }
 
     /**

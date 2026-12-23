@@ -27,7 +27,7 @@ class DefaultPermissionsMigrationTest extends ConsoleTestCase
 
     private function grants(): array
     {
-        return $this->database()->table('group_permission')->where('permission', 'like', 'calendar.%')
+        return $this->database()->table('group_permission')->whereIn('permission', ['calendar.create', 'calendar.manage'])
             ->orderBy('permission')->orderBy('group_id')->get()
             ->map(fn ($r) => [(int) $r->group_id, $r->permission])->all();
     }

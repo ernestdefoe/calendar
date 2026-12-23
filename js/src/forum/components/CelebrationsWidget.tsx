@@ -16,10 +16,15 @@ const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calenda
  */
 const CelebrationsWidget = {
   oninit(this: any) {
+    if (!app.forum.attribute('canViewCalendarCelebrations')) return;
+
     bind<Celebrant[]>(this, 'people', 'celebrations', () => celebrations(), []);
   },
 
   view(this: any, vnode: any) {
+    // The server refuses the list as well; wherever it is placed, draw nothing.
+    if (!app.forum.attribute('canViewCalendarCelebrations')) return null;
+
     const a = vnode.attrs || {};
     const title = a.title || t('celebrations_title');
     const people: Celebrant[] | null = this.people;

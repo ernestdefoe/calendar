@@ -16,7 +16,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-/** GET /api/calendar/events/{id} — single event with RSVP counts. */
+/** GET /api/calendar/events/{id}?next=1 — single event with RSVP counts. */
 class ShowEventController implements RequestHandlerInterface
 {
     public function __construct(private Attendees $attendees, private Options $options, private Formatter $formatter)
@@ -55,7 +55,10 @@ class ShowEventController implements RequestHandlerInterface
             'attendees' => $this->options->rsvpEnabled() ? $this->attendees->build($id) : null,
         ];
 
-        $data = EventSerializer::serialize($event, $actor, null, $rsvp);
+        // `?next=1` (a link to a repeating event) shows the date it is on next,
+        // not the day the series began.
+        $occurrence = $event->isRecurring() && Arr::get($request->getQueryParams(), 'next') ? $event->nextDate()->start : null;
+        $data = EventSerializer::serialize($event, $actor, $occurrence, $rsvp);
 
         // Formatted like a post: the event window opens through this endpoint,
         // so only this one event is parsed per request, never a whole month.

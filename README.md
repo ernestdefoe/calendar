@@ -63,7 +63,11 @@ with admin toggles for the index widgets.
   registers as a first-class widget/block in **Bespoke** and **Page Builder**.
 - 🌓 **Theme-aware** — every colour resolves through Flarum's own CSS variables,
   so it looks correct in light & dark and on custom themes out of the box.
-- 🔐 **Permissions** — separate "create events" and "manage all events" controls.
+- 🔎 **Search** — an "Events" tab in the forum's own search window, and a search
+  field on the calendar. Finds events by title, description and place; upcoming
+  ones first, and a repeating event once, on its next date.
+- 🔐 **Permissions** — separate controls for creating events, managing all events,
+  seeing "On this day" and seeing "Today's celebrations".
 
 ## Installation
 
@@ -105,12 +109,16 @@ php flarum cache:clear
 | **Activity map on profiles** | Show or hide the activity heatmap on member profiles. |
 | **Categories** | Add / rename / recolour / delete colour-coded categories. |
 
-Two permissions are added under **Admin → Permissions**:
+Four permissions are added under **Admin → Permissions**:
 
 - **Create calendar events** — who can add events.
 - **Manage all calendar events** — who can edit/delete events they don't own,
   and set an event's "Organized by" name (a club, or the member it's for when
   someone else posted it).
+- **See "On this day"** and **See "Today's celebrations"** — who gets each of
+  these, wherever it is placed. Both start at Everyone. Without the permission
+  the server doesn't send the list at all. A member's birthday itself is only
+  ever sent to that member and to people who may edit their account.
 
 A fresh install lets Members create events (unless a group already has the
 permission); managing stays with admins until you grant it. Updating a forum
@@ -192,6 +200,7 @@ The rest of the surface:
 | -------- | --------------------------------- | -------------------------------- |
 | `GET`    | `/api/calendar/events`            | List (accepts `from` / `to`)     |
 | `GET`    | `/api/calendar/events/{id}`       | One event                        |
+| `GET`    | `/api/calendar-events?filter[q]=` | Search (also `filter[category]`, `page[limit]`, `page[offset]`) |
 | `POST`   | `/api/calendar/events`            | Create                           |
 | `PATCH`  | `/api/calendar/events/{id}`       | Update                           |
 | `DELETE` | `/api/calendar/events/{id}`       | Delete                           |
@@ -206,6 +215,19 @@ JSON:API `included` relationships you have to stitch together.
 A rejected save is a `422` carrying `errors[]` with a `source.pointer` per field,
 the same shape Flarum uses everywhere else, so existing error handling works
 unchanged.
+
+## Search
+
+Event search is a searcher on Flarum's own search system, with the default
+(database) driver: full-text indexes on MySQL, MariaDB and PostgreSQL, and a
+plain text match on SQLite and in CJK mode, as core does for discussions.
+Another search driver (OpenSearch, Scout, …) keeps handling what it supports;
+events stay on the database unless that driver registers a searcher for
+`ErnestDefoe\Calendar\Event`.
+
+Results are the events `Event::whereVisibleTo($actor)` returns, so an extension
+that hides some events from some members does it with
+`(new Extend\ModelVisibility(Event::class))->scope(…)`.
 
 ## How events are modelled
 

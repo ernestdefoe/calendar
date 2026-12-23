@@ -6,13 +6,18 @@
  * Calendar & Events for Flarum 2.
  */
 
+use ErnestDefoe\Calendar\Access\ScopeEventVisibility;
 use ErnestDefoe\Calendar\Api\Controller;
+use ErnestDefoe\Calendar\Api\Resource\EventResource;
+use ErnestDefoe\Calendar\Event;
+use ErnestDefoe\Calendar\Search;
 use Flarum\Api\Context;
 use Flarum\Api\Resource\ForumResource;
 use Flarum\Api\Resource\UserResource;
 use Flarum\Api\Schema;
 use Flarum\Extend;
 use Flarum\Extension\ExtensionManager;
+use Flarum\Search\Database\DatabaseSearchDriver;
 use Flarum\User\User;
 use Psr\Log\LoggerInterface;
 
@@ -50,6 +55,15 @@ return [
         // ---- Engagement: on-this-day memories + member celebrations ----
         ->get('/calendar/onthisday', 'calendar.onthisday', Controller\OnThisDayController::class)
         ->get('/calendar/celebrations', 'calendar.celebrations', Controller\CelebrationsController::class),
+
+    // ---- Event search: GET /api/calendar-events, through Flarum's search ----
+    (new Extend\ModelVisibility(Event::class))
+        ->scope(ScopeEventVisibility::class),
+    new Extend\ApiResource(EventResource::class),
+    (new Extend\SearchDriver(DatabaseSearchDriver::class))
+        ->addSearcher(Event::class, Search\EventSearcher::class)
+        ->setFulltext(Search\EventSearcher::class, Search\FulltextFilter::class)
+        ->addFilter(Search\EventSearcher::class, Search\CategoryFilter::class),
 
     // ---- iCal export (served as text/calendar for direct download / subscription) ----
     (new Extend\Routes('forum'))
@@ -112,6 +126,12 @@ return [
                     ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.create')),
                 Schema\Boolean::make('canManageCalendar')
                     ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.manage')),
+                // Who sees "On this day" and "Today's celebrations"; their
+                // endpoints check the same permissions.
+                Schema\Boolean::make('canViewCalendarMemories')
+                    ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.viewMemories')),
+                Schema\Boolean::make('canViewCalendarCelebrations')
+                    ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.viewCelebrations')),
                 // True when FoF Upload is installed + enabled AND the actor may upload,
                 // so the event form can offer a real file picker for cover images
                 // (it always falls back to a plain URL field otherwise).
@@ -143,10 +163,14 @@ return [
         ]),
 
     // ---- Opt-in birthday (MM-DD only) on the user resource; self-editable. ----
+    // Sent only to its owner and to those who may edit that member: everyone
+    // else learns of it on the day, from the celebrations, if they may see those.
     (new Extend\ApiResource(UserResource::class))
         ->fields(fn () => [
             Schema\Str::make('calendarBirthday')
                 ->nullable()
+                ->visible(fn (User $user, Context $context) => $context->getActor()->id === $user->id
+                    || $context->getActor()->can('editUser', $user))
                 ->writable(fn (User $user, Context $context) => $context->getActor()->id === $user->id
                     || $context->getActor()->can('editUser', $user))
                 ->get(fn (User $user) => $user->getAttribute('cal_birthday'))

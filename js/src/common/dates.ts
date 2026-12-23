@@ -385,7 +385,7 @@ export function layoutDay(events: CalEvent[], day: Date): TimedSegment[] {
  * in UTC — read locally they land a day early anywhere west of Greenwich
  * (a 20 September event showed as the 19th on the date tile and the grid).
  */
-export function eventDate(ev: CalEvent, iso: string): Date {
+export function eventDate(ev: Pick<CalEvent, 'allDay'>, iso: string): Date {
   const d = new Date(iso);
 
   return ev.allDay ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : d;
@@ -408,12 +408,13 @@ export function eventOnDay(ev: CalEvent, day: Date): boolean {
   return s < dayEnd && e >= dayStart;
 }
 
-/** Human-friendly date/time range for an event. */
-export function formatRange(ev: CalEvent): string {
+/** Human-friendly date/time range for an event; `withYear` names the year when it isn't this one. */
+export function formatRange(ev: Pick<CalEvent, 'start' | 'end' | 'allDay'>, withYear = false): string {
   const s = eventDate(ev, ev.start);
   const e = ev.end ? eventDate(ev, ev.end) : null;
   const dOpts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
   const tOpts: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+  if (withYear && s.getFullYear() !== new Date().getFullYear()) dOpts.year = 'numeric';
 
   if (ev.allDay) {
     // Locale-ordered, for the same reason as weekRangeLabel.

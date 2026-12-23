@@ -16,6 +16,7 @@ import { registerIntegrations } from './integrations';
 import registerFofWidget, { hasFofWidgets } from '../common/registerFofWidget';
 import { peek } from '../common/widgetData';
 import { startCountdowns } from './countdowns';
+import registerSearch from './search';
 
 declare const m: any;
 
@@ -101,10 +102,10 @@ app.initializers.add('ernestdefoe/calendar', () => {
     if (app.forum.attribute('ernestdefoe-calendar.showPulseWidget')) {
       items.add('calendar-pulse', m(PulseWidget, { count: 5 }), -12);
     }
-    if (app.forum.attribute('ernestdefoe-calendar.showCelebrationsWidget')) {
+    if (app.forum.attribute('ernestdefoe-calendar.showCelebrationsWidget') && app.forum.attribute('canViewCalendarCelebrations')) {
       items.add('calendar-celebrations', m(CelebrationsWidget), -13);
     }
-    if (app.forum.attribute('ernestdefoe-calendar.showMemoriesWidget')) {
+    if (app.forum.attribute('ernestdefoe-calendar.showMemoriesWidget') && app.forum.attribute('canViewCalendarMemories')) {
       items.add('calendar-memories', m(OnThisDayWidget, { count: 6 }), -14);
     }
   });
@@ -160,11 +161,16 @@ app.initializers.add('ernestdefoe/calendar', () => {
       // Celebrations draws nothing on a day with nobody to celebrate; until the
       // day's answer is in, it shows its skeleton (and that is what asks).
       calendarCelebrations: () => {
+        if (!app.forum.attribute('canViewCalendarCelebrations')) return false;
         const people = peek<unknown[]>('celebrations');
         return !(Array.isArray(people) && people.length === 0);
       },
+      calendarMemories: () => !!app.forum.attribute('canViewCalendarMemories'),
     }
   );
+
+  // An "Events" tab in the forum's search window.
+  registerSearch();
 
   // Defer so sibling extensions (Bespoke / Page Builder) have run their own
   // initializers and created app.bespoke / app.pageBuilder before we register our

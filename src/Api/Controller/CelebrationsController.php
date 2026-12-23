@@ -31,7 +31,9 @@ class CelebrationsController implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         // A forum guests can't view keeps its calendar from them too.
-        RequestUtil::getActor($request)->assertCan('viewForum');
+        $actor = RequestUtil::getActor($request);
+        $actor->assertCan('viewForum');
+        $actor->assertCan('calendar.viewCelebrations');
 
         $now = Carbon::now();
 

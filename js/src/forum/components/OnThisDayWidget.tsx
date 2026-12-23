@@ -14,11 +14,16 @@ const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calenda
  */
 const OnThisDayWidget = {
   oninit(this: any, vnode: any) {
+    if (!app.forum.attribute('canViewCalendarMemories')) return;
+
     const count = Math.max(1, Number((vnode.attrs || {}).count) || 6);
     bind<Memory[]>(this, 'memories', 'onthisday:' + count, () => onThisDay(count), []);
   },
 
   view(this: any, vnode: any) {
+    // The server refuses the list as well; wherever it is placed, draw nothing.
+    if (!app.forum.attribute('canViewCalendarMemories')) return null;
+
     const a = vnode.attrs || {};
     const title = a.title || t('memories_title');
     const memories: Memory[] | null = this.memories;
