@@ -88,21 +88,24 @@ export default class CalendarPage extends Page {
     }
   }
 
-  search(more = false) {
+  async search(more = false) {
     const run = ++this.searchRun;
     this.searching = true;
 
-    searchEvents(this.query.trim(), 20, more ? this.hits!.length : 0, this.category)
-      .then((found) => {
-        if (run !== this.searchRun) return; // typed on since: a newer search is out
+    try {
+      const found = await searchEvents(this.query.trim(), 20, more ? this.hits!.length : 0, this.category);
+
+      if (run === this.searchRun) {
         this.hits = more ? [...this.hits!, ...found.hits] : found.hits;
         this.moreHits = found.more;
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (run === this.searchRun) this.searching = false;
-        m.redraw();
-      });
+      }
+    } catch {
+      // Flarum has already shown the error; what was on screen stays.
+    }
+
+    // Typed on since? Then a newer search is out and still loading.
+    if (run === this.searchRun) this.searching = false;
+    m.redraw();
   }
 
   /** After an event, or the category, changed: whatever is on screen. */
@@ -206,10 +209,13 @@ export default class CalendarPage extends Page {
   results(hits: EventHit[]) {
     if (!hits.length) return m('.CalendarPage-empty', { role: 'status' }, t('search_none'));
 
-    const open = (hit: EventHit) =>
-      showEvent(hit.id, true)
-        .then((ev) => this.openEvent(ev))
-        .catch(() => {});
+    const open = async (hit: EventHit) => {
+      try {
+        this.openEvent(await showEvent(hit.id, true));
+      } catch {
+        // Flarum has already shown the error (the event was deleted, say).
+      }
+    };
 
     return m('.CalendarPage-results', [
       hitGroups(hits).map(({ heading, hits }) => [

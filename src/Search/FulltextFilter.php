@@ -137,7 +137,7 @@ class FulltextFilter extends AbstractFulltextFilter
         foreach ($words as $word) {
             $query->where(function (Builder $any) use ($columns, $word) {
                 foreach ($columns as $column) {
-                    $any->orWhereLike($column, '%'.$word.'%');
+                    $any->orWhereLike($column, '%'.$word.'%'); // standards-ok: SQLite and CJK mode only, where core's search does the same
                 }
             });
         }
