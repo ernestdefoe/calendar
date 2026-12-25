@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 import { rsvp, deleteEvent, showEvent, startDiscussion, abs, type CalEvent, type RsvpAttendee } from '../../common/api';
-import { num, formatRangeWithSecond } from '../../common/dates';
+import { num, formatRangeWithSecond, eventDate } from '../../common/dates';
 import Avatar from 'flarum/common/components/Avatar';
 import { asUser } from '../../common/users';
 
@@ -121,9 +121,23 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
    * with nothing tying it to the event's name.
    */
   title() {
+    return [this.badge(), this.event.title];
+  }
+
+  badge() {
     const cat = this.event.category;
 
-    return [cat ? m('span.CalendarBadge', { style: { background: cat.color } }, cat.name) : null, this.event.title];
+    return cat ? m('span.CalendarBadge', { style: { background: cat.color } }, cat.name) : null;
+  }
+
+  /**
+   * On a phone the title is the top bar: one line, which cuts off a long name.
+   * The category goes under it there, and so does a name too long for the bar.
+   */
+  phoneHead() {
+    const { title } = this.event;
+
+    return m('.CalendarDetail-phoneHead', [this.badge(), title.length > 22 ? m('.CalendarDetail-phoneTitle', title) : null]);
   }
 
   content() {
@@ -131,17 +145,21 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
     const cat = ev.category;
     // RSVP can be off for every event (admin), or for this event's category.
     const rsvpOn = app.forum.attribute('ernestdefoe-calendar.rsvpEnabled') !== false && cat?.rsvp !== false;
-    const exportOn = app.forum.attribute('ernestdefoe-calendar.showExport') !== false;
+    // An event from a followed calendar isn't ours to hand on.
+    const exportOn = !ev.calendar && app.forum.attribute('ernestdefoe-calendar.showExport') !== false;
     const countdownOn = app.forum.attribute('ernestdefoe-calendar.showCountdown') !== false;
+    // A whole day begins at midnight where the reader is, not at the UTC midnight it is stored as.
+    const starts = eventDate(ev, ev.start);
     const row = (icon: string, content: any) => (content ? m('.CalendarDetail-row', [m('i.icon.' + icon), m('span', content)]) : null);
 
     return m('.Modal-body.CalendarDetail', [
+      this.phoneHead(),
       ev.coverUrl ? m('.CalendarDetail-cover', { style: { backgroundImage: `url("${ev.coverUrl.replace(/"/g, '%22')}")` } }) : null,
 
       // Live countdown for events that haven't started yet (the global ticker in
       // countdowns.ts animates any .CalCountdown[data-deadline] it finds).
-      countdownOn && new Date(ev.start).getTime() > Date.now()
-        ? m('.CalCountdown.CalCountdown--event', { 'data-deadline': ev.start }, t('starts_in'))
+      countdownOn && starts.getTime() > Date.now()
+        ? m('.CalCountdown.CalCountdown--event', { 'data-deadline': starts.toISOString() }, t('starts_in'))
         : null,
 
       m('.CalendarDetail-meta', [
@@ -150,6 +168,7 @@ export default class EventDetailModal extends Modal<DetailAttrs> {
         ev.url && (/^https?:\/\//i.test(ev.url) || (ev.url.startsWith('/') && !ev.url.startsWith('//')))
           ? m('.CalendarDetail-row', [m('i.icon.fas.fa-link'), m('a', { href: ev.url, target: '_blank', rel: 'noopener noreferrer' }, ev.url)])
           : null,
+        ev.calendar ? row('fas fa-rss', t('from_calendar', { calendar: ev.calendar })) : null,
         ev.organizer || ev.author ? row('fas fa-user', t('organizer') + ' ' + (ev.organizer || ev.author!.displayName)) : null,
       ]),
 

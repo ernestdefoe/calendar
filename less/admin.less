@@ -3,6 +3,10 @@
 .CalendarAdmin {
   margin-top: 20px;
 
+  // Core pulls the box to the left by a margin, onto its label right-to-left.
+  .checkbox { padding: 0; }
+  .checkbox input { position: static; margin: 0; }
+
   &-categories { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 
   &-category {
@@ -40,6 +44,28 @@
   // was white-on-white (#9). --error-color is core's red: ≥3.6:1 against the
   // button and page backgrounds in light and dark mode (WCAG 1.4.11 needs 3:1).
   &-del { color: var(--error-color) !important; }
+}
+
+// On a phone the colors get a row of their own, and the name the whole next one.
+@media @phone {
+  .CalendarAdmin-category .CalendarAdmin-swatchWrap { flex-basis: 100%; }
+}
+
+// A followed calendar: name and address, and under them how it is doing.
+.CalendarFollow {
+  &-row {
+    input.CalendarFollow-name { flex: 1 1 150px; }
+    input.CalendarFollow-url { flex: 2 1 260px; text-align: start; }
+  }
+  &-line {
+    flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+    .checkbox { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: normal; white-space: nowrap; }
+  }
+  &-status {
+    flex: 1 1 220px; min-width: 0; font-size: 13px; line-height: 1.5; color: var(--muted-color); overflow-wrap: anywhere;
+    &.is-failed strong { color: var(--error-color); }
+  }
+  &-buttons { display: flex; gap: 6px; margin-inline-start: auto; }
 }
 
 // "These groups / these tags" settings: a ticked list, so it reads as pick-any.

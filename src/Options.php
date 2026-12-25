@@ -32,6 +32,12 @@ class Options
         return $this->flag('format_descriptions', false);
     }
 
+    /** Members' birthdays on the calendar page itself. */
+    public function calendarBirthdays(): bool
+    {
+        return $this->flag('calendar_birthdays', false);
+    }
+
     private function flag(string $key, bool $default): bool
     {
         $value = $this->settings->get('ernestdefoe-calendar.'.$key);

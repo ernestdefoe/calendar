@@ -7,6 +7,7 @@ use ErnestDefoe\Calendar\Api\EventSerializer;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\EventCategory;
 use ErnestDefoe\Calendar\EventRsvp;
+use ErnestDefoe\Calendar\Layers;
 use ErnestDefoe\Calendar\Recurrence\RecurrenceExpander;
 use Flarum\Http\RequestUtil;
 use Illuminate\Support\Arr;
@@ -25,6 +26,10 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 class ListEventsController implements RequestHandlerInterface
 {
+    public function __construct(private Layers $layers)
+    {
+    }
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
@@ -42,9 +47,17 @@ class ListEventsController implements RequestHandlerInterface
             $to = (clone $from)->addDays(420);
         }
 
+        $cat = trim((string) Arr::get($params, 'category', ''));
+
+        // The calendar page asks for these; other readers of the list get the
+        // forum's own events only, as before.
+        $layers = Arr::get($params, 'layers')
+            ? ['layers' => $this->layers->between($actor, $from, $to, $cat)]
+            : [];
+
         $query = Event::query()->where('is_published', true)->with(['user', 'category'])->inWindow($from, $to);
 
-        if ($cat = trim((string) Arr::get($params, 'category', ''))) {
+        if ($cat !== '') {
             $query->whereHas('category', fn ($q) => $q->where('slug', $cat)->orWhere('id', (int) $cat));
         }
 
@@ -88,7 +101,7 @@ class ListEventsController implements RequestHandlerInterface
             ->map(fn (EventCategory $c) => ['id' => (int) $c->id, 'name' => $c->name, 'slug' => $c->slug, 'color' => $c->color])
             ->values()->all();
 
-        return new JsonResponse(['data' => $data, 'categories' => $categories]);
+        return new JsonResponse(['data' => $data, 'categories' => $categories] + $layers);
     }
 
     private static function rsvpFor(int $eventId, Collection $counts, Collection $mine): array

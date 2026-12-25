@@ -33,7 +33,9 @@ class PulseController implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         // A forum guests can't view keeps its calendar from them too.
-        RequestUtil::getActor($request)->assertCan('viewForum');
+        $actor = RequestUtil::getActor($request);
+        $actor->assertCan('viewForum');
+        $actor->assertCan('calendar.viewPulse');
 
         $qp = $request->getQueryParams();
         $days = max(14, min(365, (int) ($qp['days'] ?? 120)));

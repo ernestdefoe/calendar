@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
 import { isToday, hourLabel, layoutDay, startOfDay, shortTime, eventOnDay, loc, num, dayNum } from '../../common/dates';
 import { type CalEvent } from '../../common/api';
+import { chipTitle } from './eventRow';
 
 declare const m: any;
 const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calendar.forum.' + k, p);
@@ -81,10 +82,11 @@ export default class TimeGrid extends Component {
                   'button.CalendarChip',
                   {
                     type: 'button',
+                    title: chipTitle(ev),
                     style: ev.category ? { '--cal-accent': ev.category.color } : undefined,
                     onclick: () => a.onEvent(ev),
                   },
-                  m('span.CalendarChip-title', ev.title)
+                  m('span.CalendarChip-title', { dir: 'auto' }, ev.title)
                 )
               )
           )
@@ -116,7 +118,7 @@ export default class TimeGrid extends Component {
                 width: 100 / s.cols + '%',
                 ...(s.ev.category ? { '--cal-accent': s.ev.category.color } : {}),
               },
-              title: s.ev.title,
+              title: chipTitle(s.ev),
               onclick: (e: Event) => {
                 e.stopPropagation();
                 a.onEvent(s.ev);

@@ -30,7 +30,8 @@ Everything works on the **default theme** and integrates natively with
 - 🕰️ **On this day** — resurfaces the most-discussed threads from today's date in
   years past, reviving old conversations.
 - 🎂 **Member celebrations** — opt-in **birthdays** (month/day only — never a year)
-  and join-**anniversaries**, shown in a "today's celebrations" widget.
+  and join-**anniversaries**, shown in a "today's celebrations" widget, and
+  birthdays on the calendar itself if you switch that on.
 
 Each appears on the default theme **and** as a Bespoke widget / Page Builder block,
 with admin toggles for the index widgets.
@@ -55,6 +56,9 @@ with admin toggles for the index widgets.
   falls back to a URL field otherwise).
 - 📅 **iCal export** — a subscribable `feed.ics` for the whole calendar plus a
   per-event `.ics` download (RFC 5545, proper escaping & folding).
+- 📡 **Follow other calendars** — public holidays, sports fixtures, a weather
+  forecast: paste the iCal address (`.ics` or `webcal://`) and its events show on
+  yours, read-only, in a color of their own and marked with the calendar's name.
 - 🟦 **Google Calendar** — "Add to Google Calendar" deep-links with title, time,
   description and location pre-filled.
 - 💬 **Optional discussion thread** per event (hybrid model) so members can
@@ -67,7 +71,7 @@ with admin toggles for the index widgets.
   field on the calendar. Finds events by title, description and place; upcoming
   ones first, and a repeating event once, on its next date.
 - 🔐 **Permissions** — separate controls for creating events, managing all events,
-  seeing "On this day" and seeing "Today's celebrations".
+  and seeing the Forum pulse, "On this day" and "Today's celebrations".
 
 ## Installation
 
@@ -107,22 +111,62 @@ php flarum cache:clear
 | **RSVP buttons** | Turn RSVP off for every event; on, each category can still turn its own off. |
 | **Format descriptions like posts** | Markdown, BBCode, links and media embeds in event descriptions, with your forum's own formatting. Off by default (plain text). |
 | **Activity map on profiles** | Show or hide the activity heatmap on member profiles. |
+| **Members' birthdays on the calendar** | In the month, week and day, and for the next month in the list. Off by default. See [Birthdays on the calendar](#birthdays-on-the-calendar). |
+| **Followed calendars** | Calendars of other sites whose events show on yours. See [Following other calendars](#following-other-calendars). |
 | **Categories** | Add / rename / recolour / delete colour-coded categories. |
 
-Four permissions are added under **Admin → Permissions**:
+Five permissions are added under **Admin → Permissions**:
 
 - **Create calendar events** — who can add events.
 - **Manage all calendar events** — who can edit/delete events they don't own,
   and set an event's "Organized by" name (a club, or the member it's for when
   someone else posted it).
-- **See "On this day"** and **See "Today's celebrations"** — who gets each of
-  these, wherever it is placed. Both start at Everyone. Without the permission
-  the server doesn't send the list at all. A member's birthday itself is only
+- **See "Forum pulse"**, **See "On this day"** and **See "Today's celebrations"** —
+  who gets each of these, wherever it is placed. All start at Everyone. Without
+  the permission the server doesn't send the data at all. "Today's celebrations"
+  also decides who sees birthdays on the calendar. A member's birthday itself is only
   ever sent to that member and to people who may edit their account.
 
 A fresh install lets Members create events (unless a group already has the
 permission); managing stays with admins until you grant it. Updating a forum
 that already runs Calendar never changes what it has set.
+
+## Birthdays on the calendar
+
+Switched on, the calendar shows the birthdays members entered in their settings,
+to everyone with the **See "Today's celebrations"** permission. One birthday on a
+day shows the member's name; more become one line ("12 birthdays") that opens the
+list of names. There is never a year or an age: only the month and day are stored.
+February 29 shows on the 28th in years without one.
+
+Suspended members (with [flarum/suspend](https://github.com/flarum/suspend)) and
+members who haven't confirmed their email address are left out. An extension that
+hides members can leave out its own with
+`(new Extend\ModelVisibility(User::class))->scope(…, 'viewCalendarBirthday')`.
+
+## Following other calendars
+
+**Admin → Calendar → Followed calendars**: a name, the calendar's iCal address
+and a color. The events show in the month, week, day and list, read-only and with
+the calendar's name on them, and members can filter for one calendar. They have
+no RSVP and no discussion, and stay out of the widgets, the search and your own
+`feed.ics`.
+
+- **Updates** run every hour, from the scheduler and the queue, so
+  [Flarum's scheduler](https://docs.flarum.org/scheduler) has to be running.
+  **Update now** asks for one right away. An unchanged calendar isn't downloaded
+  again if its site supports that. When an update fails, the last copy stays, the
+  settings page says why, and the next try waits longer each time, up to a day.
+- **What is shown** is a year back and two years ahead, up to 3,000 dates per
+  calendar. Repeating events, moved and canceled dates, whole days and time zones
+  are worked out by [sabre/vobject](https://sabre.io/vobject/). Events marked
+  private stay out, and what can't be read is counted on the settings page.
+- **Safety.** Your server fetches these addresses, so it only takes `https` ones
+  on the public internet. Every IP address of the site is checked, again at each
+  redirect, and the connection goes to the address that was checked. A calendar
+  may be 2 MB. Its text is stored as plain text, and only web links are kept.
+  Only admins see the addresses.
+- Removing a calendar removes its events.
 
 ## The Upcoming Events widget
 
@@ -198,7 +242,7 @@ The rest of the surface:
 
 | Method   | Route                             | Purpose                          |
 | -------- | --------------------------------- | -------------------------------- |
-| `GET`    | `/api/calendar/events`            | List (accepts `from` / `to`)     |
+| `GET`    | `/api/calendar/events`            | List (accepts `from` / `to`; `layers=1` adds birthdays and followed calendars) |
 | `GET`    | `/api/calendar/events/{id}`       | One event                        |
 | `GET`    | `/api/calendar-events?filter[q]=` | Search (also `filter[category]`, `page[limit]`, `page[offset]`) |
 | `POST`   | `/api/calendar/events`            | Create                           |
@@ -206,6 +250,8 @@ The rest of the surface:
 | `DELETE` | `/api/calendar/events/{id}`       | Delete                           |
 | `POST`   | `/api/calendar/events/{id}/rsvp`  | Set the actor's RSVP             |
 | `GET`    | `/api/calendar/categories`        | List categories                  |
+| `GET`    | `/api/calendar/birthdays?date=`   | The members whose birthday shows on that day |
+| `GET` `POST` `PATCH` `DELETE` | `/api/followed-calendars` | Followed calendars, for admins (`POST …/{id}/refresh` updates one now) |
 
 Requests take the JSON:API envelope (`{"data": {"attributes": {…}}}`); responses
 come back as `{"data": {…}}` with the event flattened into one object — id, slug,

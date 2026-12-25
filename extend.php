@@ -6,10 +6,14 @@
  * Calendar & Events for Flarum 2.
  */
 
+use ErnestDefoe\Calendar\Access\ScopeBirthdays;
 use ErnestDefoe\Calendar\Access\ScopeEventVisibility;
+use ErnestDefoe\Calendar\Access\ScopeSuspendedBirthdays;
 use ErnestDefoe\Calendar\Api\Controller;
 use ErnestDefoe\Calendar\Api\Resource\EventResource;
+use ErnestDefoe\Calendar\Api\Resource\FollowedCalendarResource;
 use ErnestDefoe\Calendar\Event;
+use ErnestDefoe\Calendar\Follow\UpdateCommand;
 use ErnestDefoe\Calendar\Search;
 use Flarum\Api\Context;
 use Flarum\Api\Resource\ForumResource;
@@ -19,6 +23,7 @@ use Flarum\Extend;
 use Flarum\Extension\ExtensionManager;
 use Flarum\Search\Database\DatabaseSearchDriver;
 use Flarum\User\User;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Psr\Log\LoggerInterface;
 
 return [
@@ -54,7 +59,27 @@ return [
         ->get('/calendar/pulse', 'calendar.activity.pulse', Controller\PulseController::class)
         // ---- Engagement: on-this-day memories + member celebrations ----
         ->get('/calendar/onthisday', 'calendar.onthisday', Controller\OnThisDayController::class)
-        ->get('/calendar/celebrations', 'calendar.celebrations', Controller\CelebrationsController::class),
+        ->get('/calendar/celebrations', 'calendar.celebrations', Controller\CelebrationsController::class)
+        // The members behind a birthday line on the calendar.
+        ->get('/calendar/birthdays', 'calendar.birthdays', Controller\BirthdaysController::class),
+
+    // ---- Members' birthdays on the calendar: who is shown, and to whom ----
+    (new Extend\ModelVisibility(User::class))
+        ->scope(ScopeBirthdays::class, 'viewCalendarBirthday'),
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('flarum-suspend', fn () => [
+            (new Extend\ModelVisibility(User::class))
+                ->scope(ScopeSuspendedBirthdays::class, 'viewCalendarBirthday'),
+        ]),
+
+    // ---- Followed calendars: .ics addresses of other sites, fetched by the
+    // scheduler and the queue, never while someone waits for a page ----
+    new Extend\ApiResource(FollowedCalendarResource::class),
+    (new Extend\Console())
+        ->command(UpdateCommand::class)
+        ->schedule(UpdateCommand::class, function (ScheduledEvent $event): void {
+            $event->everyMinute()->withoutOverlapping(15);
+        }),
 
     // ---- Event search: GET /api/calendar-events, through Flarum's search ----
     (new Extend\ModelVisibility(Event::class))
@@ -75,12 +100,14 @@ return [
         ->default('ernestdefoe-calendar.calendar_system', 'gregory')
         ->default('ernestdefoe-calendar.numerals', 'latn')
         ->default('ernestdefoe-calendar.second_calendar', 'none')
+        ->default('ernestdefoe-calendar.calendar_birthdays', false)
         // The calendar system, numerals and second calendar of Calendar's own
         // dates; js/src/common/calendarSystem.ts checks each against its list
         // and what the browser can show.
         ->serializeToForum('ernestdefoe-calendar.calendarSystem', 'ernestdefoe-calendar.calendar_system', 'strval')
         ->serializeToForum('ernestdefoe-calendar.numerals', 'ernestdefoe-calendar.numerals', 'strval')
         ->serializeToForum('ernestdefoe-calendar.secondCalendar', 'ernestdefoe-calendar.second_calendar', 'strval')
+        ->serializeToForum('ernestdefoe-calendar.calendarBirthdays', 'ernestdefoe-calendar.calendar_birthdays', 'boolval')
         ->serializeToForum('ernestdefoe-calendar.dateOrder', 'ernestdefoe-calendar.date_order', fn ($v) => in_array($v, ['dmy', 'mdy'], true) ? $v : 'auto')
         ->serializeToForum('ernestdefoe-calendar.locationMode', 'ernestdefoe-calendar.location_mode', fn ($v) => in_array($v, ['apple', 'osm', 'text', 'off'], true) ? $v : 'google')
         // Whether one account starts every event thread: the "Start a discussion"
@@ -126,8 +153,10 @@ return [
                     ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.create')),
                 Schema\Boolean::make('canManageCalendar')
                     ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.manage')),
-                // Who sees "On this day" and "Today's celebrations"; their
-                // endpoints check the same permissions.
+                // Who sees the Forum pulse, "On this day" and "Today's
+                // celebrations"; their endpoints check the same permissions.
+                Schema\Boolean::make('canViewCalendarPulse')
+                    ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.viewPulse')),
                 Schema\Boolean::make('canViewCalendarMemories')
                     ->get(fn ($model, Context $context) => $context->getActor()->can('calendar.viewMemories')),
                 Schema\Boolean::make('canViewCalendarCelebrations')

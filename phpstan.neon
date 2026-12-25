@@ -17,3 +17,6 @@ parameters:
     scanFiles:
         - tests/phpstan/page-builder.stub.php
         - tests/phpstan/astrolabe.stub.php
+    # sabre/vobject gives a calendar's properties by name, through __get.
+    universalObjectCratesClasses:
+        - Sabre\VObject\Component

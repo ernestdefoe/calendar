@@ -31,7 +31,7 @@ const BirthdayField = {
     const dirty = this.mm + '-' + this.dd !== String(app.session.user?.attribute('calendarBirthday') || '-');
 
     return m('.CalBirthday', [
-      m('p.helpText', t('birthday_help')),
+      m('p.helpText', t(app.forum.attribute('ernestdefoe-calendar.calendarBirthdays') ? 'birthday_help_calendar' : 'birthday_help')),
       m('.CalBirthday-row', [
         m('select.FormControl.CalBirthday-month', { value: this.mm, onchange: (e: any) => (this.mm = e.target.value) }, [
           m('option', { value: '' }, t('birthday_month')),

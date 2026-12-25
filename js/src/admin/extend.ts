@@ -1,6 +1,8 @@
 import Extend from 'flarum/common/extenders';
 import app from 'flarum/admin/app';
 import CategoryManager from './components/CategoryManager';
+import FollowedCalendars from './components/FollowedCalendars';
+import FollowedCalendar from './models/FollowedCalendar';
 import { hasFofWidgets } from '../common/registerFofWidget';
 import { CALENDARS, NUMERALS } from '../common/calendarSystem';
 import isExtensionEnabled from 'flarum/admin/utils/isExtensionEnabled';
@@ -96,6 +98,8 @@ function tagOptions(): Record<string, string> {
 }
 
 export default [
+  new Extend.Store().add('followed-calendars', FollowedCalendar),
+
   new Extend.Admin()
     .setting(() => ({
       setting: 'ernestdefoe-calendar.default_view',
@@ -311,7 +315,14 @@ export default [
         default: true,
       })
     )
-    // Both start at Everyone, who had these widgets before there was a permission.
+    .setting(() => ({
+      setting: 'ernestdefoe-calendar.calendar_birthdays',
+      type: 'boolean',
+      label: t('calendar_birthdays'),
+      help: t('calendar_birthdays_help'),
+    }))
+    // All three start at Everyone, who had these widgets before there was a permission.
+    .permission(() => ({ icon: 'fas fa-heart-pulse', label: t('permission_pulse'), permission: 'calendar.viewPulse', allowGuest: true }), 'view')
     .permission(
       () => ({ icon: 'fas fa-clock-rotate-left', label: t('permission_memories'), permission: 'calendar.viewMemories', allowGuest: true }),
       'view'
@@ -324,7 +335,8 @@ export default [
     .permission(() => ({ icon: 'fas fa-calendar-check', label: t('permission_manage'), permission: 'calendar.manage' }), 'moderate')
     // Custom component (category CRUD) on the same settings page — the Flarum 2
     // declarative replacement for app.extensionData.for(...).registerSetting().
-    .customSetting(() => m(CategoryManager), -10),
+    .customSetting(() => m(CategoryManager), -10)
+    .customSetting(() => m(FollowedCalendars), -11),
 ];
 
 /** The calendar systems, by their Intl names, labelled in the admin's language. */

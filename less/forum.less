@@ -95,6 +95,11 @@
   }
   &-num { font-size: 12.5px; font-weight: 600; color: @cal-muted; align-self: flex-end; }
   &-events { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  &-more {
+    align-self: flex-start; max-width: 100%; padding: 1px 7px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+    font-size: 11.5px; font-weight: 700; color: @cal-muted; text-align: start;
+    &:hover, &:focus-visible { background: var(--control-bg); color: var(--control-color); }
+  }
 }
 
 .CalendarChip {
@@ -131,7 +136,7 @@
   // all-day strip
   &-allday { display: flex; border-bottom: 1px solid @cal-border; background: var(--control-bg, rgba(127, 127, 127, 0.04)); }
   &-alldayLabel { width: @cal-gutter; flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; color: @cal-muted; padding: 6px 6px 0; text-align: end; }
-  &-alldayCells { display: flex; flex: 1; }
+  &-alldayCells { display: flex; flex: 1; min-width: 0; }
   &-alldayCell { flex: 1; border-inline-start: 1px solid @cal-border; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
   // scrollable body
@@ -170,6 +175,8 @@
   .CalendarTime-dow { font-size: 9px; }
   .CalendarTime-dnum { font-size: 14px; }
   .CalendarTime-eventTime { display: none; }
+  .CalendarTime-alldayCell { padding: 3px 2px; }
+  .CalendarTime-alldayCell .CalendarChip { padding: 3px; border-inline-start-width: 2px; font-size: 11px; }
 }
 
 // ---- List view ----
@@ -188,8 +195,8 @@
 }
 .CalendarList-body, .CalendarWidget-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .CalendarList-name, .CalendarWidget-name { font-weight: 700; }
-.CalendarList-meta, .CalendarList-loc, .CalendarWidget-meta { font-size: 12.5px; color: @cal-muted; }
-.CalendarList-loc .icon, .CalendarWidget-loc .icon { font-size: 11px; }
+.CalendarList-meta, .CalendarList-loc, .CalendarList-source, .CalendarWidget-meta { font-size: 12.5px; color: @cal-muted; }
+.CalendarList-loc .icon, .CalendarList-source .icon, .CalendarWidget-loc .icon { font-size: 11px; }
 
 // Search results are the same rows as links, here and in the forum's search
 // window. Themes recolour links with strong selectors, and a row is text.
@@ -220,6 +227,19 @@ html:not(#x-hi) a.CalendarList-item {
 }
 @keyframes cal-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 
+// ---- The members behind a birthday line ----
+.CalendarBirthdays {
+  &-date { display: block; margin-top: 2px; font-size: 13px; font-weight: normal; color: @cal-muted; }
+  &-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  &-user { .Avatar { --size: 32px; flex: none; } span:last-child { overflow-wrap: anywhere; } }
+}
+// Themes recolour links with strong selectors, and a name in a list is text.
+html:not(#x-hi) a.CalendarBirthdays-user {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; font-weight: 600;
+  color: var(--text-color); text-decoration: none;
+  &:hover, &:focus-visible { background: var(--control-bg); color: var(--primary-color); text-decoration: none; }
+}
+
 // ---- Event detail modal ----
 .CalendarBadge { display: inline-block; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; }
 
@@ -235,6 +255,28 @@ html:not(#x-hi) a.CalendarList-item {
 .CalendarEventDetail .Modal-header h3 .CalendarBadge {
   display: block; width: fit-content; margin: 0 auto 8px;
   font-size: 12px; padding: 3px 12px;
+}
+// On a phone a window's title is written in the header's color, but Flarum's
+// colored bar behind it lies under the window: with a colored header, white on
+// white, in every window. In these the window brings the bar itself.
+@media @phone {
+  .CalendarEventModal, .CalendarBirthdays {
+    .Modal-content {
+      background-image: linear-gradient(var(--header-bg), var(--header-bg));
+      background-size: 100% var(--header-height-phone);
+      background-repeat: no-repeat;
+    }
+  }
+}
+.CalendarDetail-phoneHead, .CalendarBirthdays .Modal-body .CalendarBirthdays-date { display: none; }
+@media @phone {
+  .CalendarEventDetail .Modal-header h3 .CalendarBadge { display: none; }
+  .CalendarDetail-phoneHead { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px; text-align: center; }
+  .CalendarDetail-phoneHead:empty { display: none; }
+  .CalendarDetail-phoneHead .CalendarBadge { font-size: 12px; padding: 3px 12px; }
+  .CalendarDetail-phoneTitle { font-size: 18px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; color: var(--text-color); }
+  .CalendarBirthdays .Modal-header .CalendarBirthdays-date { display: none; }
+  .CalendarBirthdays .Modal-body .CalendarBirthdays-date { display: block; margin: 0 0 12px; text-align: center; font-size: 14px; }
 }
 .CalendarDetail {
   &-cover { height: 160px; border-radius: 10px; background-size: cover; background-position: center; margin-bottom: 14px; }
@@ -401,7 +443,8 @@ html:not(#x-hi) a.CalendarList-item {
 .CalendarGrid-agenda { display: none; }
 
 @media @phone {
-  .CalendarGrid-cell { min-height: 52px; padding: 4px; cursor: pointer; }
+  // Its number can't be selected: a tap on it would open Chrome's "touch to search".
+  .CalendarGrid-cell { min-height: 52px; padding: 4px; cursor: pointer; -webkit-user-select: none; user-select: none; }
   .CalendarGrid-cell.is-selected { box-shadow: inset 0 0 0 2px var(--primary-color, @cal-accentFallback); }
   .CalendarGrid-num { align-self: center; }
   .CalendarGrid-events { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px; }
@@ -415,6 +458,8 @@ html:not(#x-hi) a.CalendarList-item {
   .CalendarGrid-agendaDot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cal-accent, @cal-accentFallback); }
   .CalendarGrid-agendaEmpty { color: @cal-muted; margin: 8px 0; }
   .CalendarChip-time { display: none; }
+  // The dots only hint; the day's list under the grid has all of them.
+  .CalendarGrid-more { display: none; }
   .CalendarForm-grid { grid-template-columns: 1fr; }
   .CalendarPage-subscribe { margin-inline-start: 0; }
 }

@@ -2,6 +2,7 @@ import app from 'flarum/admin/app';
 import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import swatch, { PRESETS } from './swatch';
 
 declare const m: any;
 const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calendar.admin.' + k, p);
@@ -19,7 +20,6 @@ interface Cat {
 }
 
 const api = (path: string) => app.forum.attribute('apiUrl') + path;
-const PRESETS = ['#3b5bdb', '#e8590c', '#2f9e44', '#9c36b5', '#e03131', '#1098ad', '#f08c00', '#495057'];
 
 // Module-level cache. The admin settings page re-runs customSetting's
 // `() => m(CategoryManager)` on every redraw, which remounts this component — so
@@ -81,7 +81,7 @@ export default class CategoryManager extends Component {
     const del = tx('category_delete');
 
     return m('.CalendarAdmin-category', { key: c.id }, [
-      this.swatch(c),
+      swatch(c),
       m('input.FormControl', { value: c.name, 'aria-label': tx('category_name'), oninput: (e: any) => (c.name = e.target.value) }),
       Button.component({
         className: 'Button Button--icon',
@@ -148,7 +148,7 @@ export default class CategoryManager extends Component {
     // Keyed like the rows above it — a fragment can't mix keyed + unkeyed
     // children (Mithril throws "all have keys or none"), which crashed the render.
     return m('.CalendarAdmin-category.CalendarAdmin-new', { key: 'new' }, [
-      this.swatch(d),
+      swatch(d),
       m('input.FormControl', { value: d.name, placeholder: t('category_add'), oninput: (e: any) => (d.name = e.target.value) }),
       Button.component(
         {
@@ -159,30 +159,6 @@ export default class CategoryManager extends Component {
           onclick: () => this.create(),
         },
         t('category_add')
-      ),
-    ]);
-  }
-
-  swatch(c: Cat) {
-    return m('.CalendarAdmin-swatchWrap', [
-      m('span.CalendarAdmin-swatch', { style: { background: c.color } }),
-      m('input.CalendarAdmin-color', {
-        type: 'color',
-        value: c.color,
-        'aria-label': tx('category_color'),
-        oninput: (e: any) => (c.color = e.target.value),
-      }),
-      m(
-        '.CalendarAdmin-presets',
-        PRESETS.map((p) =>
-          m('button.CalendarAdmin-preset', {
-            type: 'button',
-            style: { background: p },
-            'aria-label': tx('category_preset', { color: p }),
-            title: p,
-            onclick: () => (c.color = p),
-          })
-        )
       ),
     ]);
   }

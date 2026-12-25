@@ -1,11 +1,26 @@
 import Component from 'flarum/common/Component';
-import { monthMatrix, weekdayNames, eventOnDay, isToday, shortTime, sameDay, sameMonth, dayTitle, formatRange, dayNum } from '../../common/dates';
+import {
+  monthMatrix,
+  weekdayNames,
+  eventOnDay,
+  isToday,
+  shortTime,
+  sameDay,
+  sameMonth,
+  dayTitle,
+  formatRange,
+  dayNum,
+  transNum,
+} from '../../common/dates';
 import { type CalEvent } from '../../common/api';
+import { chipTitle, source } from './eventRow';
 import { measure } from './CalSkeleton';
 import app from 'flarum/forum/app';
 
 declare const m: any;
 const addLabel = () => app.translator.trans('ernestdefoe-calendar.forum.add_event');
+/** Lines a day has room for. */
+const FITS = 4;
 const noneLabel = () => app.translator.trans('ernestdefoe-calendar.forum.no_events_day');
 
 interface MonthGridAttrs {
@@ -16,6 +31,8 @@ interface MonthGridAttrs {
   canCreate: boolean;
   onEvent: (ev: CalEvent) => void;
   onCreate: (day: Date) => void;
+  /** Show everything on a day that has more than fits. */
+  onDay: (day: Date) => void;
 }
 
 /**
@@ -70,7 +87,7 @@ export default class MonthGrid extends Component {
             events.map((ev) =>
               m('li.CalendarList-item', { style: ev.category ? { '--cal-accent': ev.category.color } : undefined, onclick: () => a.onEvent(ev) }, [
                 m('span.CalendarGrid-agendaDot'),
-                m('.CalendarList-body', [m('span.CalendarList-name', ev.title), m('span.CalendarList-meta', formatRange(ev))]),
+                m('.CalendarList-body', [m('span.CalendarList-name', ev.title), m('span.CalendarList-meta', formatRange(ev)), source(ev)]),
               ])
             )
           )
@@ -84,7 +101,10 @@ export default class MonthGrid extends Component {
   dayCell(day: Date) {
     const a = this.attrs as MonthGridAttrs;
     const inMonth = sameMonth(day, a.month);
-    const dayEvents = a.events.filter((e) => eventOnDay(e, day)).slice(0, 4);
+    const all = a.events.filter((e) => eventOnDay(e, day));
+    // The last line says how many more there are, when not all of them fit.
+    const dayEvents = all.length > FITS ? all.slice(0, FITS - 1) : all;
+    const more = all.length - dayEvents.length;
     return m(
       '.CalendarGrid-cell' + (inMonth ? '' : '.is-out') + (isToday(day) ? '.is-today' : '') + (sameDay(day, this.selected!) ? '.is-selected' : ''),
       {
@@ -93,23 +113,36 @@ export default class MonthGrid extends Component {
       },
       [
         m('span.CalendarGrid-num', dayNum(day)),
-        m(
-          '.CalendarGrid-events',
+        m('.CalendarGrid-events', [
           dayEvents.map((ev) =>
             m(
               'button.CalendarChip',
               {
                 type: 'button',
+                title: chipTitle(ev),
                 style: ev.category ? { '--cal-accent': ev.category.color } : undefined,
                 onclick: (e: Event) => {
                   e.stopPropagation();
                   a.onEvent(ev);
                 },
               },
-              [ev.allDay ? null : m('span.CalendarChip-time', shortTime(ev.start)), m('span.CalendarChip-title', ev.title)]
+              [ev.allDay ? null : m('span.CalendarChip-time', shortTime(ev.start)), m('span.CalendarChip-title', { dir: 'auto' }, ev.title)]
             )
-          )
-        ),
+          ),
+          more
+            ? m(
+                'button.CalendarGrid-more',
+                {
+                  type: 'button',
+                  onclick: (e: Event) => {
+                    e.stopPropagation();
+                    a.onDay(day);
+                  },
+                },
+                transNum('more_events', { count: more })
+              )
+            : null,
+        ]),
       ]
     );
   }

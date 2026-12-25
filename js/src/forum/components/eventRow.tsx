@@ -8,7 +8,7 @@ const t = (k: string, p?: any): any => app.translator.trans('ernestdefoe-calenda
 
 /** An event as a row: its date tile, title, date and place. Shared by the list view and search results. */
 export function eventRow(
-  ev: Pick<CalEvent, 'title' | 'start' | 'end' | 'allDay' | 'location' | 'category'> & { excerpt?: string | null },
+  ev: Pick<CalEvent, 'title' | 'start' | 'end' | 'allDay' | 'location' | 'category' | 'calendar'> & { excerpt?: string | null },
   query = ''
 ) {
   const start = eventDate(ev, ev.start);
@@ -22,9 +22,20 @@ export function eventRow(
       m('span.CalendarList-name', mark(ev.title, query)),
       m('span.CalendarList-meta', formatRange(ev, !!query)),
       ev.location ? m('span.CalendarList-loc', [m('i.icon.fas.fa-location-dot'), ' ', mark(ev.location, query)]) : null,
+      source(ev),
       ev.excerpt ? m('span.CalendarList-excerpt', mark(ev.excerpt, query)) : null,
     ]),
   ];
+}
+
+/** Which followed calendar an event is from, under its date. */
+export function source(ev: Pick<CalEvent, 'calendar'>) {
+  return ev.calendar ? m('span.CalendarList-source', [m('i.icon.fas.fa-rss', { 'aria-hidden': 'true' }), ' ', ev.calendar]) : null;
+}
+
+/** An event's name in full where there is little room for it, with its followed calendar. */
+export function chipTitle(ev: Pick<CalEvent, 'title' | 'calendar'>): string {
+  return ev.calendar ? `${ev.title} (${ev.calendar})` : ev.title;
 }
 
 /**

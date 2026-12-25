@@ -51,6 +51,8 @@ function miniGrid(days: Record<string, number>, max: number, weeks: number) {
  */
 const PulseWidget = {
   oninit(this: any, vnode: any) {
+    if (!app.forum.attribute('canViewCalendarPulse')) return;
+
     const a = vnode.attrs || {};
     const limit = Math.max(3, Number(a.count) || 5);
     bind<ForumPulse>(this, 'data', 'pulse:' + limit, () => forumPulse({ days: 120, leaderDays: 30, limit }), {
@@ -63,6 +65,9 @@ const PulseWidget = {
   },
 
   view(this: any, vnode: any) {
+    // The server refuses the numbers as well; wherever it is placed, draw nothing.
+    if (!app.forum.attribute('canViewCalendarPulse')) return null;
+
     const a = vnode.attrs || {};
     const title = a.title || t('pulse_title');
     const d: ForumPulse | null = this.data;

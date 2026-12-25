@@ -11,7 +11,8 @@ import TimeGrid from './TimeGrid';
 import EventListView from './EventListView';
 import { hitGroups, hitLink } from './eventRow';
 import { searchable } from '../search';
-import { listEvents, showEvent, searchEvents, feedUrl, type CalEvent, type CalCategory, type EventHit } from '../../common/api';
+import { layerEvents } from '../layers';
+import { listEvents, showEvent, searchEvents, feedUrl, LAYER, type CalEvent, type CalCategory, type EventHit } from '../../common/api';
 import { monthMatrix, monthLabel, weekDays, weekRangeLabel, dayTitle, startOfDay, addDays, shiftMonth, monthOf, eventDate } from '../../common/dates';
 
 declare const m: any;
@@ -29,6 +30,8 @@ export default class CalendarPage extends Page {
   cursor!: Date; // the focused reference date for all views
   events: CalEvent[] = [];
   categories: CalCategory[] = [];
+  /** Birthdays and followed calendars, as choices in the filter beside the categories. */
+  layers: { slug: string; name: string }[] = [];
   category = '';
   loading = true;
 
@@ -93,7 +96,9 @@ export default class CalendarPage extends Page {
     this.searching = true;
 
     try {
-      const found = await searchEvents(this.query.trim(), 20, more ? this.hits!.length : 0, this.category);
+      // The search is for the forum's own events, whichever layer is shown.
+      const category = this.category.startsWith(LAYER) ? '' : this.category;
+      const found = await searchEvents(this.query.trim(), 20, more ? this.hits!.length : 0, category);
 
       if (run === this.searchRun) {
         this.hits = more ? [...this.hits!, ...found.hits] : found.hits;
@@ -143,10 +148,15 @@ export default class CalendarPage extends Page {
   load() {
     this.loading = true;
     const { from, to } = this.range();
-    listEvents(from, to, this.category || undefined)
-      .then((res) => {
-        this.events = res.data;
-        this.categories = res.categories;
+    listEvents(from, to, this.category || undefined, true)
+      .then(({ data, categories, layers }) => {
+        // The forum's own first: a day in the month has room for only a few.
+        this.events = [...data, ...layerEvents(layers!)];
+        this.categories = categories;
+        this.layers = [
+          ...layers!.calendars.map(({ id, name }) => ({ slug: LAYER + id, name })),
+          ...(layers!.birthdays ? [{ slug: LAYER + 'birthdays', name: extractText(t('birthdays_title')) }] : []),
+        ];
         this.loading = false;
         m.redraw();
       })
@@ -178,7 +188,15 @@ export default class CalendarPage extends Page {
   openCreate(day?: Date) {
     app.modal.show(() => import('./EventFormModal'), { day, onsave: () => this.refresh() });
   }
+  openDay(day: Date) {
+    this.cursor = day;
+    this.setMode('day');
+  }
   openEvent(ev: CalEvent) {
+    if (ev.birthdays) {
+      app.modal.show(() => import('./BirthdaysModal'), { date: ev.birthdays });
+      return;
+    }
     app.modal.show(() => import('./EventDetailModal'), { event: ev, onchange: () => this.refresh() });
   }
 
@@ -254,6 +272,7 @@ export default class CalendarPage extends Page {
         canCreate,
         onEvent,
         onCreate,
+        onDay: (d: Date) => this.openDay(d),
       });
     }
     if (this.mode === 'week') {
@@ -295,7 +314,7 @@ export default class CalendarPage extends Page {
           tab(this, 'day', t('view_day')),
           tab(this, 'list', t('view_list')),
         ]),
-        this.categories.length
+        this.categories.length || this.layers.length
           ? m(
               'select.FormControl.CalendarPage-filter',
               {
@@ -306,7 +325,10 @@ export default class CalendarPage extends Page {
                   this.refresh();
                 },
               },
-              [m('option', { value: '' }, t('filter_all')), ...this.categories.map((c) => m('option', { value: c.slug }, c.name))]
+              [
+                m('option', { value: '' }, t('filter_all')),
+                ...[...this.categories, ...this.layers].map((c) => m('option', { value: c.slug }, c.name)),
+              ]
             )
           : null,
         m(Input, {

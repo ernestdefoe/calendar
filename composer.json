@@ -18,7 +18,9 @@
   },
   "require": {
     "php": "^8.3",
-    "flarum/core": "^2.0"
+    "flarum/core": "^2.0",
+    "guzzlehttp/guzzle": "^7.0",
+    "sabre/vobject": "^4.5.6 || ^5.0"
   },
   "conflict": {
         "ernestdefoe/page-builder": "<3.18.2",
@@ -28,6 +30,7 @@
     "ernestdefoe/page-builder": "Calendar blocks in the Page Builder palette",
     "ernestdefoe/armory": "Shows each attendee's main character",
     "fof/forum-widgets-core": "Manage the Upcoming Events widget's placement with the FoF widget manager (^2.0).",
+    "flarum/suspend": "Suspended members' birthdays stay off the calendar.",
     "fof/badges": "Award badges for Calendar events attended and organized with FoF Badges triggers (^2.0).",
     "ernestdefoe/astrolabe": "Set the calendar system and numerals once for the whole forum; Calendar follows it."
   },
@@ -56,6 +59,7 @@
           "ernestdefoe/astrolabe",
           "fof/forum-widgets-core",
           "flarum/tags",
+          "flarum/suspend",
           "flarum/markdown",
           "flarum/bbcode",
           "ernestdefoe/page-builder",
@@ -75,7 +79,8 @@
     "flarum/testing": "^2.0",
     "flarum/tags": "^2.0",
     "flarum/markdown": "^2.0",
-    "fof/badges": "^2.0"
+    "fof/badges": "^2.0",
+    "flarum/suspend": "^2.0"
   },
   "scripts": {
     "test": [

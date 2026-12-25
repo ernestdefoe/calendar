@@ -99,7 +99,7 @@ app.initializers.add('ernestdefoe/calendar', () => {
       const count = app.forum.attribute('ernestdefoe-calendar.indexWidgetCount') || 5;
       items.add('calendar-upcoming', m(UpcomingEvents, { count }), -10);
     }
-    if (app.forum.attribute('ernestdefoe-calendar.showPulseWidget')) {
+    if (app.forum.attribute('ernestdefoe-calendar.showPulseWidget') && app.forum.attribute('canViewCalendarPulse')) {
       items.add('calendar-pulse', m(PulseWidget, { count: 5 }), -12);
     }
     if (app.forum.attribute('ernestdefoe-calendar.showCelebrationsWidget') && app.forum.attribute('canViewCalendarCelebrations')) {
@@ -165,6 +165,7 @@ app.initializers.add('ernestdefoe/calendar', () => {
         const people = peek<unknown[]>('celebrations');
         return !(Array.isArray(people) && people.length === 0);
       },
+      calendarPulse: () => !!app.forum.attribute('canViewCalendarPulse'),
       calendarMemories: () => !!app.forum.attribute('canViewCalendarMemories'),
     }
   );

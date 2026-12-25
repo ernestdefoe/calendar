@@ -37,6 +37,7 @@ class WidgetPermissionsTest extends TestCase
     {
         return [
             'on this day' => ['calendar.viewMemories', '/api/calendar/onthisday', 'canViewCalendarMemories', 'Years ago today'],
+            'forum pulse' => ['calendar.viewPulse', '/api/calendar/pulse', 'canViewCalendarPulse', '"leaders":'],
             'celebrations' => ['calendar.viewCelebrations', '/api/calendar/celebrations', 'canViewCalendarCelebrations', '"birthday"'],
         ];
     }
@@ -94,7 +95,7 @@ class WidgetPermissionsTest extends TestCase
 
     #[Test]
     #[DataProvider('widgets')]
-    public function the_two_are_separate(string $permission, string $path, string $attribute, string $data)
+    public function they_are_separate(string $permission, string $path, string $attribute, string $data)
     {
         $this->app();
         $this->database()->table('group_permission')->where('permission', $permission)->delete();

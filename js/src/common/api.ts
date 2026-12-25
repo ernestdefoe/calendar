@@ -29,7 +29,22 @@ export interface CalEvent {
   canEdit: boolean;
   icalUrl: string;
   googleUrl: string;
+  /** From a followed calendar: read-only, with this calendar's name on it. */
+  calendar?: string;
+  /** Not an event but the birthdays of a day, "2026-12-25". */
+  birthdays?: string;
 }
+
+/** What the calendar page shows beside the forum's own events (ErnestDefoe\Calendar\Layers). */
+export interface Layers {
+  /** null when this visitor gets no birthdays at all. */
+  birthdays: { date: string; count: number; name: string | null }[] | null;
+  followed: (Pick<CalEvent, 'title' | 'description' | 'start' | 'end' | 'allDay' | 'location' | 'url'> & { calendarId: number })[];
+  calendars: { id: number; name: string; color: string }[];
+}
+
+/** The filter's values for birthdays and followed calendars; no category's slug begins like that. */
+export const LAYER = '~';
 
 /**
  * An event as a search result: once, on its next date (or its last, when over).
@@ -128,10 +143,21 @@ export function forumPulse(opts: { days?: number; leaderDays?: number; limit?: n
   return app.request<any>({ method: 'GET', url: api('/calendar/pulse' + (s ? '?' + s : '')) }).then((r: any) => r.data);
 }
 
-export function listEvents(from: Date, to: Date, category?: string): Promise<{ data: CalEvent[]; categories: CalCategory[] }> {
+export function listEvents(
+  from: Date,
+  to: Date,
+  category?: string,
+  layers = false
+): Promise<{ data: CalEvent[]; categories: CalCategory[]; layers?: Layers }> {
   const qs = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
   if (category) qs.set('category', category);
+  if (layers) qs.set('layers', '1');
   return app.request<any>({ method: 'GET', url: api('/calendar/events?' + qs.toString()) });
+}
+
+/** The members whose birthday the calendar shows on `date`, a page at a time. */
+export function birthdaysOn(date: string, offset = 0): Promise<{ people: (BasicUser & { userId: number })[]; more: boolean }> {
+  return app.request<any>({ method: 'GET', url: api('/calendar/birthdays'), params: { date, offset } }).then((r: any) => r.data);
 }
 
 /** One event; with `next`, a repeating one comes on its next date instead of its first. */
