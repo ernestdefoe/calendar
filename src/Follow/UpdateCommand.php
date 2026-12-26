@@ -32,7 +32,7 @@ class UpdateCommand extends AbstractCommand
     protected function fire(): int
     {
         // Between updating the extension and running its migrations.
-        if (! $this->db->getSchemaBuilder()->hasTable('calendar_followed')) {
+        if (! $this->db->getSchemaBuilder()->hasTable('calendar_followed')) { // standards-ok: a console command, never a request
             return 0;
         }
 

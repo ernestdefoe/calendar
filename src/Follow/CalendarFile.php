@@ -89,13 +89,12 @@ class CalendarFile
             $calendar = $this->parse($pieces);
             [$masters, $changed] = $this->versions(array_values($calendar->select('VEVENT')));
             $this->take($masters, $changed, $calendar);
-        } catch (NoInstancesException) {
-            // Every one of its dates is left out: a canceled series.
         } catch (CannotFollow $e) {
             throw $e;
-        } catch (Throwable) {
+        } catch (Throwable $e) {
             // Whatever a file can hold, the library has an error of its own for.
-            $this->skipped++;
+            // Only a series with every date left out isn't one: it was canceled.
+            $this->skipped += $e instanceof NoInstancesException ? 0 : 1;
         }
         // Its parts point at each other, which PHP would only notice much later.
         ($calendar ?? null)?->destroy();

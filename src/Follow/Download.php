@@ -85,7 +85,7 @@ class Download
         $tooLarge = false;
 
         try {
-            return (new Client(['handler' => $this->handler]))->request('GET', $uri, [
+            return (new Client(['handler' => $this->handler]))->request('GET', $uri, [ // standards-ok: the client must use this handler, or the connection isn't tied to the checked address
                 'allow_redirects' => false,
                 'http_errors' => false,
                 'connect_timeout' => 5,

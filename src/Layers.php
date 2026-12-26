@@ -75,7 +75,7 @@ class Layers
         } catch (QueryException $e) {
             // Between updating the extension and running its migrations the
             // table isn't there yet; the calendar still has to open.
-            if ($this->db->getSchemaBuilder()->hasTable('calendar_followed')) {
+            if ($this->db->getSchemaBuilder()->hasTable('calendar_followed')) { // standards-ok: only after the query failed, never on a normal request
                 throw $e;
             }
 
