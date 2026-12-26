@@ -71,16 +71,14 @@ class RecurrenceExpander
             }
             $emitted++;
 
-            switch ($freq) {
-                case 'DAILY':   $occ->addDays($interval);
-                    break;
-                case 'WEEKLY':  $occ->addWeeks($interval);
-                    break;
-                case 'MONTHLY': $occ->addMonthsNoOverflow($interval);
-                    break;
-                case 'YEARLY':  $occ->addYearsNoOverflow($interval);
-                    break;
-            }
+            // Counted from the first date, not from the one before: a 31st that
+            // was the 28th in February is the 31st again in March.
+            $occ = match ($freq) {
+                'DAILY' => $start->copy()->addDays($i * $interval),
+                'WEEKLY' => $start->copy()->addWeeks($i * $interval),
+                'MONTHLY' => $start->copy()->addMonthsNoOverflow($i * $interval),
+                default => $start->copy()->addYearsNoOverflow($i * $interval),
+            };
         }
 
         return $out;
