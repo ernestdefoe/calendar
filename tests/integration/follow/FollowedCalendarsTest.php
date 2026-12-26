@@ -21,7 +21,7 @@ class FollowedCalendarsTest extends ConsoleTestCase
     use RetrievesAuthorizedUsers;
 
     /** What the other site answers next: a file, null for "unchanged", or a reason it can't be had. */
-    private string|null $file = null;
+    private ?string $file = null;
 
     private ?string $refused = null;
 

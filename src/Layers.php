@@ -9,7 +9,6 @@
 namespace ErnestDefoe\Calendar;
 
 use Carbon\Carbon;
-use Carbon\CarbonImmutable;
 use ErnestDefoe\Calendar\Follow\FollowedCalendar;
 use ErnestDefoe\Calendar\Follow\FollowedEvent;
 use Flarum\User\User;

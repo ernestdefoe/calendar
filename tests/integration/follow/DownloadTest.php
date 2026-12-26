@@ -68,7 +68,7 @@ class DownloadTest extends TestCase
             '', 'calendar', 'http://example.com/a.ics', 'ftp://example.com/a.ics', 'file:///etc/passwd', 'gopher://example.com/', 'javascript:alert(1)',
             'https://', 'https:///a.ics', 'https://localhost/', 'https://intranet/a.ics', 'https://user:secret@example.com/', 'https://example.com@localhost/',
             'https://0177.0.0.1/', 'https://2130706433/', 'https://0x7f000001/', 'https://0x7f.0.0.1/', 'https://127.1/', 'https://127.0.0.1./', 'https://1.1.1.1]/', 'https://[1.1.1.1]/', 'https://example.com./',
-            "https://example.com/\r\nX: y", "https://example.com/a b", 'https://example.com\\@localhost/', 'https://exämple.com/',
+            "https://example.com/\r\nX: y", 'https://example.com/a b', 'https://example.com\\@localhost/', 'https://exämple.com/',
             'https://example.com/'.str_repeat('a', 2000),
         ]);
     }
