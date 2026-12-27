@@ -12,6 +12,7 @@ use ErnestDefoe\Calendar\Access\ScopeSuspendedBirthdays;
 use ErnestDefoe\Calendar\Api\Controller;
 use ErnestDefoe\Calendar\Api\Resource\EventResource;
 use ErnestDefoe\Calendar\Api\Resource\FollowedCalendarResource;
+use ErnestDefoe\Calendar\Birthday;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\Follow\UpdateCommand;
 use ErnestDefoe\Calendar\Search;
@@ -72,6 +73,20 @@ return [
                 ->scope(ScopeSuspendedBirthdays::class, 'viewCalendarBirthday'),
         ]),
 
+    // Where birthdays come from: Calendar's own field, or datlechin/flarum-birthdays
+    // while it is enabled, whose "Birthdays" menu link can then be left out.
+    (new Extend\ServiceProvider())
+        ->register(Birthday\SourceServiceProvider::class),
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('datlechin-birthdays', fn () => [
+            (new Extend\ServiceProvider())
+                ->register(Birthday\BirthdaysServiceProvider::class),
+            (new Extend\Event())
+                ->listen('eloquent.saved: '.User::class, Birthday\ReadMonthAgain::class),
+            (new Extend\Settings())
+                ->serializeToForum('ernestdefoe-calendar.hideBirthdaysLink', 'ernestdefoe-calendar.hide_birthdays_link', 'boolval'),
+        ]),
+
     // ---- Followed calendars: .ics addresses of other sites, fetched by the
     // scheduler and the queue, never while someone waits for a page ----
     new Extend\ApiResource(FollowedCalendarResource::class),
@@ -101,6 +116,7 @@ return [
         ->default('ernestdefoe-calendar.numerals', 'latn')
         ->default('ernestdefoe-calendar.second_calendar', 'none')
         ->default('ernestdefoe-calendar.calendar_birthdays', false)
+        ->default('ernestdefoe-calendar.hide_birthdays_link', false)
         // The calendar system, numerals and second calendar of Calendar's own
         // dates; js/src/common/calendarSystem.ts checks each against its list
         // and what the browser can show.
@@ -194,19 +210,24 @@ return [
     // ---- Opt-in birthday (MM-DD only) on the user resource; self-editable. ----
     // Sent only to its owner and to those who may edit that member: everyone
     // else learns of it on the day, from the celebrations, if they may see those.
-    (new Extend\ApiResource(UserResource::class))
-        ->fields(fn () => [
-            Schema\Str::make('calendarBirthday')
-                ->nullable()
-                ->visible(fn (User $user, Context $context) => $context->getActor()->id === $user->id
-                    || $context->getActor()->can('editUser', $user))
-                ->writable(fn (User $user, Context $context) => $context->getActor()->id === $user->id
-                    || $context->getActor()->can('editUser', $user))
-                ->get(fn (User $user) => $user->getAttribute('cal_birthday'))
-                ->set(function (User $user, ?string $value) {
-                    $value = is_string($value) ? trim($value) : '';
-                    $user->setAttribute('cal_birthday', preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', $value) ? $value : null);
-                }),
+    // While datlechin/flarum-birthdays is enabled members enter theirs there:
+    // this field is neither sent nor taken then, and what it holds is kept.
+    (new Extend\Conditional())
+        ->whenExtensionDisabled('datlechin-birthdays', fn () => [
+            (new Extend\ApiResource(UserResource::class))
+                ->fields(fn () => [
+                    Schema\Str::make('calendarBirthday')
+                        ->nullable()
+                        ->visible(fn (User $user, Context $context) => $context->getActor()->id === $user->id
+                            || $context->getActor()->can('editUser', $user))
+                        ->writable(fn (User $user, Context $context) => $context->getActor()->id === $user->id
+                            || $context->getActor()->can('editUser', $user))
+                        ->get(fn (User $user) => $user->getAttribute('cal_birthday'))
+                        ->set(function (User $user, ?string $value) {
+                            $value = is_string($value) ? trim($value) : '';
+                            $user->setAttribute('cal_birthday', preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', $value) ? $value : null);
+                        }),
+                ]),
         ]),
 
     // ---- Live countdowns: a [countdown] BBCode usable in any post ----

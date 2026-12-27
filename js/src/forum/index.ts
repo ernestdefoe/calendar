@@ -15,6 +15,7 @@ import BirthdayField from './components/BirthdayField';
 import { registerIntegrations } from './integrations';
 import registerFofWidget, { hasFofWidgets } from '../common/registerFofWidget';
 import { peek } from '../common/widgetData';
+import { birthdaysExtension } from '../common/birthdays';
 import { startCountdowns } from './countdowns';
 import registerSearch from './search';
 
@@ -114,6 +115,9 @@ app.initializers.add('ernestdefoe/calendar', () => {
   // SettingsPage is a lazily loaded chunk in Flarum 2, so it is extended by path:
   // its route component is an async loader with no prototype to extend.
   extend('flarum/forum/components/SettingsPage', 'settingsItems', function (items: any) {
+    // Members enter it in one place: with that extension on, over there.
+    if (birthdaysExtension()) return;
+
     items.add(
       'calendarBirthday',
       FieldSet.component({ className: 'Settings-calendarBirthday', label: app.translator.trans('ernestdefoe-calendar.forum.birthday_section') }, [
@@ -182,5 +186,28 @@ app.initializers.add('ernestdefoe/calendar', () => {
   // Turn [countdown=…] placeholders (and event-modal countdowns) into live timers.
   startCountdowns();
 });
+
+/*
+ * The admin can leave the Birthdays extension's link out of the menu once the
+ * calendar shows the birthdays. A list of its own, last of all: this has to
+ * run after that extension added its link, whichever of the two loads first.
+ */
+app.initializers.add(
+  'ernestdefoe/calendar-birthdays-link',
+  () => {
+    extend(IndexSidebar.prototype, 'navItems', function (items: any) {
+      if (
+        app.forum.attribute('ernestdefoe-calendar.hideBirthdaysLink') &&
+        app.forum.attribute('ernestdefoe-calendar.calendarBirthdays') &&
+        // Someone who gets none on the calendar keeps the way to that page.
+        app.forum.attribute('canViewCalendarCelebrations') &&
+        items.has('birthdays')
+      ) {
+        items.remove('birthdays');
+      }
+    });
+  },
+  -100
+);
 
 export { default as UpcomingEvents } from './components/UpcomingEvents';

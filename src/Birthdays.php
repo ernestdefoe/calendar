@@ -10,25 +10,33 @@ namespace ErnestDefoe\Calendar;
 
 use Carbon\CarbonImmutable;
 use ErnestDefoe\Calendar\Access\ScopeBirthdays;
+use ErnestDefoe\Calendar\Birthday\Source;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Members' birthdays on the calendar, for the days of a span. Only what someone
- * may see is counted, and never a year: only month and day are ever stored.
+ * may see is counted, and never a year: all that leaves here is month and day.
  */
 class Birthdays
 {
     /** Members in one answer of on(). */
     public const PAGE = 50;
 
-    public function __construct(private BasicUser $basicUser)
+    public function __construct(private BasicUser $basicUser, private Source $source)
     {
+    }
+
+    /** Whether someone may see members' birthdays at all. */
+    public function allowed(User $actor): bool
+    {
+        return $actor->can('calendar.viewCelebrations') && $this->source->allows($actor);
     }
 
     /**
      * How many there are on each day, with the member's name where it is one:
-     * one query, whatever the number of days and members.
+     * one query, whatever the number of days and members, and now and then the
+     * source's own to read its list.
      *
      * @return list<array{date: string, count: int, name: string|null}>
      */
@@ -40,19 +48,19 @@ class Birthdays
         }
 
         // Raw, because the query builder has no way to select two aggregates.
-        $perDay = $this->visibleTo($actor)
-            ->whereIn('users.cal_birthday', array_values(array_unique(array_merge(...array_values($days)))))
-            ->groupBy('users.cal_birthday')
-            ->selectRaw('MIN('.$this->wrap('users.id').') as first_id, COUNT(*) as birthdays')
+        $monthDay = $this->source->monthDay();
+        $perDay = $this->born($actor, array_values(array_unique(array_merge(...array_values($days)))))
+            ->groupByRaw($monthDay)
+            ->selectRaw($monthDay.' as month_day, MIN('.$this->wrap('users.id').') as first_id, COUNT(*) as birthdays')
             ->toBase();
 
         $found = User::query()
             ->joinSub($perDay, 'per_day', 'per_day.first_id', '=', 'users.id')
-            ->select('users.*', 'per_day.birthdays')
+            ->select('users.*', 'per_day.birthdays', 'per_day.month_day')
             ->get()
             // A plain collection: a model collection's only() looks for ids.
             ->toBase()
-            ->keyBy('cal_birthday');
+            ->keyBy('month_day');
 
         $out = [];
         foreach ($days as $date => $keys) {
@@ -74,23 +82,64 @@ class Birthdays
      */
     public function on(User $actor, CarbonImmutable $day, int $offset = 0): array
     {
-        $members = $this->visibleTo($actor)
-            ->whereIn('users.cal_birthday', self::keys($day))
-            ->orderBy('users.username')
+        $members = $this->byName($this->born($actor, self::keys($day)))
             ->offset($offset)
             ->limit(self::PAGE + 1)
             ->get();
 
         return [
-            'people' => $members->take(self::PAGE)->map(fn (User $user) => ['userId' => (int) $user->id] + $this->basicUser->of($user))->values()->all(),
+            'people' => $members->take(self::PAGE)->map($this->person(...))->values()->all(),
             'more' => $members->count() > self::PAGE,
         ];
     }
 
-    /** @return Builder<User> */
-    private function visibleTo(User $actor): Builder
+    /**
+     * The members born on exactly this day, "12-25", by name.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function exactly(User $actor, string $monthDay, int $limit): array
     {
-        return User::query()->whereVisibleTo($actor, ScopeBirthdays::ABILITY);
+        return $this->byName($this->born($actor, [$monthDay]))
+            ->limit($limit)
+            ->get()
+            ->map($this->person(...))
+            ->values()->all();
+    }
+
+    /**
+     * By name, and not through the index on it: with a LIMIT, MySQL would go
+     * through all members in that order until it met enough of these few.
+     *
+     * @param Builder<User> $query
+     * @return Builder<User>
+     */
+    private function byName(Builder $query): Builder
+    {
+        return $query->orderByRaw('LOWER('.$this->wrap('users.username').')')->orderBy('users.id');
+    }
+
+    /** @return array<string, mixed> */
+    private function person(User $user): array
+    {
+        return ['userId' => (int) $user->id] + $this->basicUser->of($user);
+    }
+
+    /**
+     * The members born on these days whose birthday someone may see.
+     *
+     * @param list<string> $days
+     * @return Builder<User>
+     */
+    private function born(User $actor, array $days): Builder
+    {
+        $query = User::query()->whereVisibleTo($actor, ScopeBirthdays::ABILITY);
+
+        if ($this->allowed($actor)) {
+            $this->source->on($query, $days);
+        }
+
+        return $query;
     }
 
     /**

@@ -24,13 +24,15 @@
   },
   "conflict": {
         "ernestdefoe/page-builder": "<3.18.2",
-    "ernestdefoe/astrolabe": "<1.0"
+    "ernestdefoe/astrolabe": "<1.0",
+    "datlechin/flarum-birthdays": "<=3.0.0-beta.1"
   },
   "suggest": {
     "ernestdefoe/page-builder": "Calendar blocks in the Page Builder palette",
     "ernestdefoe/armory": "Shows each attendee's main character",
     "fof/forum-widgets-core": "Manage the Upcoming Events widget's placement with the FoF widget manager (^2.0).",
     "flarum/suspend": "Suspended members' birthdays stay off the calendar.",
+    "datlechin/flarum-birthdays": "Calendar takes members' birthdays from it, with its permission and each member's choice to show theirs (^3.0).",
     "fof/badges": "Award badges for Calendar events attended and organized with FoF Badges triggers (^2.0).",
     "ernestdefoe/astrolabe": "Set the calendar system and numerals once for the whole forum; Calendar follows it."
   },
@@ -60,6 +62,7 @@
           "fof/forum-widgets-core",
           "flarum/tags",
           "flarum/suspend",
+          "datlechin/flarum-birthdays",
           "flarum/markdown",
           "flarum/bbcode",
           "ernestdefoe/page-builder",
@@ -80,7 +83,8 @@
     "flarum/tags": "^2.0",
     "flarum/markdown": "^2.0",
     "fof/badges": "^2.0",
-    "flarum/suspend": "^2.0"
+    "flarum/suspend": "^2.0",
+    "datlechin/flarum-birthdays": "^3.0"
   },
   "scripts": {
     "test": [

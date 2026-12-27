@@ -4,6 +4,7 @@ import CategoryManager from './components/CategoryManager';
 import FollowedCalendars from './components/FollowedCalendars';
 import FollowedCalendar from './models/FollowedCalendar';
 import { hasFofWidgets } from '../common/registerFofWidget';
+import { birthdaysExtension } from '../common/birthdays';
 import { CALENDARS, NUMERALS } from '../common/calendarSystem';
 import isExtensionEnabled from 'flarum/admin/utils/isExtensionEnabled';
 import Link from 'flarum/common/components/Link';
@@ -319,8 +320,24 @@ export default [
       setting: 'ernestdefoe-calendar.calendar_birthdays',
       type: 'boolean',
       label: t('calendar_birthdays'),
-      help: t('calendar_birthdays_help'),
+      help: t(birthdaysExtension() ? 'calendar_birthdays_help_extension' : 'calendar_birthdays_help'),
     }))
+    // Only while that extension is on, and birthdays are on in the calendar:
+    // `this` is the settings page, so it comes and goes with the switch above.
+    .setting(() =>
+      birthdaysExtension()
+        ? function (this: any) {
+            return boolval(this.setting('ernestdefoe-calendar.calendar_birthdays')())
+              ? this.buildSettingComponent({
+                  setting: 'ernestdefoe-calendar.hide_birthdays_link',
+                  type: 'boolean',
+                  label: t('hide_birthdays_link'),
+                  help: t('hide_birthdays_link_help'),
+                })
+              : null;
+          }
+        : null
+    )
     // All three start at Everyone, who had these widgets before there was a permission.
     .permission(() => ({ icon: 'fas fa-heart-pulse', label: t('permission_pulse'), permission: 'calendar.viewPulse', allowGuest: true }), 'view')
     .permission(
@@ -338,6 +355,11 @@ export default [
     .customSetting(() => m(CategoryManager), -10)
     .customSetting(() => m(FollowedCalendars), -11),
 ];
+
+/** A switch's value: saved ones come as "1" and "0", one just clicked as a boolean. */
+function boolval(value: any): boolean {
+  return !!value && value !== '0';
+}
 
 /** The calendar systems, by their Intl names, labelled in the admin's language. */
 function calendarOptions(): Record<string, string> {

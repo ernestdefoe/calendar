@@ -153,4 +153,28 @@ class BirthdaysTest extends TestCase
         [, $body] = $this->get('/api/calendar/events', ['from' => '2027-06-01T00:00:00Z', 'to' => '2027-06-30T00:00:00Z'], 1);
         $this->assertSame(['data', 'categories'], array_keys($body));
     }
+
+    #[Test]
+    public function without_the_birthdays_extension_members_enter_theirs_here()
+    {
+        $this->assertStringNotContainsString('hideBirthdaysLink', (string) $this->send($this->request('GET', '/api'))->getBody());
+
+        $change = fn (string $day) => $this->send($this->request('PATCH', '/api/users/2', [
+            'authenticatedAs' => 2,
+            'json' => ['data' => ['type' => 'users', 'id' => '2', 'attributes' => ['calendarBirthday' => $day]]],
+        ]));
+        $this->assertStringContainsString('"calendarBirthday":"06-20"', (string) $change('06-20')->getBody());
+        $this->assertSame('normal', $this->between('2027-06-20T00:00:00Z', '2027-06-20T12:00:00Z')[0]['name']);
+    }
+
+    #[Test]
+    public function todays_celebrations_leave_out_the_same_members_as_the_calendar()
+    {
+        Carbon::setTestNow('2027-06-11 09:00:00');
+        $this->assertStringNotContainsString('"type":"birthday"', (string) $this->send($this->request('GET', '/api/calendar/celebrations', ['authenticatedAs' => 1]))->getBody());
+        Carbon::setTestNow('2027-06-12 09:00:00');
+        [, $body] = $this->get('/api/calendar/celebrations', []);
+        Carbon::setTestNow();
+        $this->assertSame(['ben', 'cleo'], array_column($body['data'], 'username'));
+    }
 }

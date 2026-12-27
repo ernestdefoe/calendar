@@ -40,7 +40,7 @@ class Layers
      */
     public function between(User $actor, Carbon $from, Carbon $to, string $filter): array
     {
-        $birthdaysOn = $this->options->calendarBirthdays() && $actor->can('calendar.viewCelebrations');
+        $birthdaysOn = $this->options->calendarBirthdays() && $this->birthdays->allowed($actor);
         $calendars = $this->calendars();
         $shown = $filter === '' ? $calendars : array_filter($calendars, fn (array $c) => $filter === self::PREFIX.$c['id']);
 

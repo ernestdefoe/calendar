@@ -4,6 +4,7 @@ namespace ErnestDefoe\Calendar\Api\Controller;
 
 use Carbon\Carbon;
 use ErnestDefoe\Calendar\BasicUser;
+use ErnestDefoe\Calendar\Birthdays;
 use Flarum\Http\RequestUtil;
 use Flarum\User\User;
 use Illuminate\Contracts\Cache\Repository;
@@ -15,16 +16,19 @@ use Psr\Http\Server\RequestHandlerInterface;
 /**
  * GET /api/calendar/celebrations.
  *
- * Today's member milestones: opt-in birthdays (matched on the privacy-preserving
- * MM-DD field — no age exposed) and join-anniversaries (derived from the public
- * joined_at). Social glue for the celebrations widget.
+ * Today's member milestones: birthdays (month and day only — no age exposed)
+ * and join-anniversaries (derived from the public joined_at). Social glue for
+ * the celebrations widget.
  */
 class CelebrationsController implements RequestHandlerInterface
 {
-    /** Seconds today's list is served from the cache. */
+    /** Seconds today's anniversaries are served from the cache. */
     public const TTL = 600;
 
-    public function __construct(protected Repository $cache, protected BasicUser $basicUser)
+    /** The most of each kind in one answer. */
+    private const MAX = 40;
+
+    public function __construct(protected Repository $cache, protected BasicUser $basicUser, protected Birthdays $birthdays)
     {
     }
 
@@ -38,50 +42,41 @@ class CelebrationsController implements RequestHandlerInterface
         $now = Carbon::now();
 
         /*
-         * 🚨 Cached per day. The widget sits on the index sidebar by default,
-         * and the anniversary half matches on MONTH() and DAY() of joined_at,
+         * 🚨 Anniversaries are cached per day. The widget sits on the index
+         * sidebar by default, and they match on MONTH() and DAY() of joined_at,
          * which no index can serve — a scan of the users table for every
          * visitor on every index view, to produce a list that is the same for
-         * everyone all day. A birthday set a moment ago shows within the TTL.
+         * everyone all day. Birthdays are not: who sees them differs, and a
+         * member can hide theirs at any moment.
          */
-        $data = $this->cache->remember(
-            'ernestdefoe-calendar.celebrations.'.$now->toDateString(),
+        $anniversaries = $this->cache->remember(
+            'ernestdefoe-calendar.anniversaries.'.$now->toDateString(),
             self::TTL,
-            fn () => $this->compute($now)
+            fn () => $this->anniversaries($now)
+        );
+        $birthdays = array_map(
+            fn (array $person) => $person + ['type' => 'birthday'],
+            $this->birthdays->exactly($actor, $now->format('m-d'), self::MAX)
         );
 
-        return new JsonResponse(['data' => $data]);
+        return new JsonResponse(['data' => [...$birthdays, ...$anniversaries]]);
     }
 
-    private function compute(Carbon $now): array
+    /** @return list<array<string, mixed>> */
+    private function anniversaries(Carbon $now): array
     {
-        $mmdd = $now->format('m-d');
-
-        $birthdays = User::query()
-            ->where('cal_birthday', $mmdd)
-            ->orderBy('username')
-            ->limit(40)
-            ->get()
-            ->map(fn (User $u) => $this->base($u) + ['type' => 'birthday']);
-
-        $anniversaries = User::query()
+        return User::query()
             ->whereNotNull('joined_at')
             ->whereMonth('joined_at', $now->month)
             ->whereDay('joined_at', $now->day)
             ->whereYear('joined_at', '<', $now->year)
             ->orderBy('username')
-            ->limit(40)
+            ->limit(self::MAX)
             ->get()
-            ->map(fn (User $u) => $this->base($u) + [
+            ->map(fn (User $u) => ['userId' => (int) $u->id] + $this->basicUser->of($u) + [
                 'type' => 'anniversary',
                 'years' => $now->year - $u->joined_at->year,
-            ]);
-
-        return $birthdays->concat($anniversaries)->values()->all();
-    }
-
-    private function base(User $u): array
-    {
-        return ['userId' => (int) $u->id] + $this->basicUser->of($u);
+            ])
+            ->values()->all();
     }
 }

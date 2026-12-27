@@ -112,6 +112,7 @@ php flarum cache:clear
 | **Format descriptions like posts** | Markdown, BBCode, links and media embeds in event descriptions, with your forum's own formatting. Off by default (plain text). |
 | **Activity map on profiles** | Show or hide the activity heatmap on member profiles. |
 | **Members' birthdays on the calendar** | In the month, week and day, and for the next month in the list. Off by default. See [Birthdays on the calendar](#birthdays-on-the-calendar). |
+| **Hide the "Birthdays" link** | With the Birthdays extension: takes its link out of the menu. Its page stays at `/birthdays`. Off by default. |
 | **Followed calendars** | Calendars of other sites whose events show on yours. See [Following other calendars](#following-other-calendars). |
 | **Categories** | Add / rename / recolour / delete colour-coded categories. |
 
@@ -143,6 +144,19 @@ Suspended members (with [flarum/suspend](https://github.com/flarum/suspend)) and
 members who haven't confirmed their email address are left out. An extension that
 hides members can leave out its own with
 `(new Extend\ModelVisibility(User::class))->scope(…, 'viewCalendarBirthday')`.
+
+### With the Birthdays extension
+
+With [datlechin/flarum-birthdays](https://github.com/datlechin/flarum-birthdays) 3.0
+or newer enabled, Calendar takes birthdays from it, on the calendar and in "Today's
+celebrations":
+
+- Only members who chose to show their birthday are included, and only for people who
+  have that extension's **View birthdays** permission as well as **See "Today's
+  celebrations"**. The extension starts without giving the first to anyone, so check it.
+- Calendar never sends the year or the age, whatever the member shows on their profile.
+- Calendar's own birthday field leaves the members' settings, so nobody enters it twice.
+  What members entered there is kept, and is used again if the extension is disabled.
 
 ## Following other calendars
 

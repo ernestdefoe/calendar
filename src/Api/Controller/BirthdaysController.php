@@ -33,7 +33,7 @@ class BirthdaysController implements RequestHandlerInterface
         $actor->assertCan('viewForum');
         $actor->assertCan('calendar.viewCelebrations');
 
-        if (! $this->options->calendarBirthdays()) {
+        if (! $this->options->calendarBirthdays() || ! $this->birthdays->allowed($actor)) {
             throw new PermissionDeniedException();
         }
 
