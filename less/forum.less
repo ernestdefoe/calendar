@@ -638,6 +638,9 @@ html:not(#x-hi) a.CalendarBirthdays-user {
 
 .CalBirthday {
   &-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  // Phones get 16px text, which core's padding clipped at the bottom. With 4px
+  // the select stays as tall as the button beside it.
+  select { height: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
   &-month { min-width: 140px; flex: 0 1 160px; }
   &-day { width: auto; flex: 0 0 90px; }
 }
