@@ -44,9 +44,7 @@
     padding: 7px 14px; font-weight: 600; color: @cal-muted;
     &.is-active { background: var(--primary-color, #3b5bdb); color: #fff; }
   }
-  // Height from its text: phones get core's 16px inputs (no zoom on focus),
-  // and 16px text in a fixed 36px select was clipped at the bottom.
-  &-filter { width: auto; min-width: 140px; height: auto; min-height: 36px; padding-top: 5px; padding-bottom: 5px; }
+  &-filter { width: auto; min-width: 140px; }
   &-subscribe { margin-inline-start: auto; }
 
   &-empty { text-align: center; padding: 60px 0; color: @cal-muted; }
@@ -638,9 +636,6 @@ html:not(#x-hi) a.CalendarBirthdays-user {
 
 .CalBirthday {
   &-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
-  // Phones get 16px text, which core's padding clipped at the bottom. With 4px
-  // the select stays as tall as the button beside it.
-  select { height: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
   &-month { min-width: 140px; flex: 0 1 160px; }
   &-day { width: auto; flex: 0 0 90px; }
 }
@@ -661,6 +656,13 @@ html:not(#x-hi) a.CalendarBirthdays-user {
  */
 .CalendarPage, .CalendarEventModal, .CalBirthday {
   select option { color: var(--text-color); background-color: var(--body-bg); }
+}
+
+// Every dropdown of ours takes its height from its text: phones get core's 16px
+// inputs (no zoom on focus), and core's 8px padding in a fixed 36px clipped it
+// at the bottom. With 4px it stays as tall as the buttons beside it.
+.CalendarPage-filter, .CalendarEventModal select, .CalBirthday select {
+  height: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px;
 }
 
 // ---- Date picker for non-Gregorian calendars (CalendarDateInput) ----
