@@ -4,6 +4,7 @@ namespace ErnestDefoe\Calendar\Api;
 
 use Carbon\Carbon;
 use ErnestDefoe\Calendar\Event;
+use ErnestDefoe\Calendar\Pictures;
 use Flarum\User\User;
 
 /**
@@ -41,7 +42,7 @@ class EventSerializer
                 'id' => (int) $event->user->id,
                 'username' => $event->user->username,
                 'displayName' => $event->user->display_name ?: $event->user->username,
-                'avatarUrl' => $event->user->avatar_url,
+                'avatarUrl' => resolve(Pictures::class)->of($event->user), // standards-ok: a static method
             ];
         }
 

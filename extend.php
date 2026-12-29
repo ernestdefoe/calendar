@@ -15,6 +15,7 @@ use ErnestDefoe\Calendar\Api\Resource\FollowedCalendarResource;
 use ErnestDefoe\Calendar\Birthday;
 use ErnestDefoe\Calendar\Event;
 use ErnestDefoe\Calendar\Follow\UpdateCommand;
+use ErnestDefoe\Calendar\Pictures;
 use ErnestDefoe\Calendar\Search;
 use Flarum\Api\Context;
 use Flarum\Api\Resource\ForumResource;
@@ -68,6 +69,8 @@ return [
     (new Extend\ModelVisibility(User::class))
         ->scope(ScopeBirthdays::class, 'viewCalendarBirthday'),
     (new Extend\Conditional())
+        // Members' pictures follow the Gravatar extension's settings.
+        ->whenExtensionEnabled('ianm-gravatar', fn () => [new Pictures()])
         ->whenExtensionEnabled('flarum-suspend', fn () => [
             (new Extend\ModelVisibility(User::class))
                 ->scope(ScopeSuspendedBirthdays::class, 'viewCalendarBirthday'),

@@ -24,7 +24,7 @@ use Flarum\User\User;
  */
 class BasicUser
 {
-    public function __construct(private SlugManager $slugs)
+    public function __construct(private SlugManager $slugs, private Pictures $pictures)
     {
     }
 
@@ -33,8 +33,8 @@ class BasicUser
         return [
             'username' => (string) $user->username,
             'displayName' => (string) $user->display_name,
-            'avatarUrl' => $user->avatar_url,
-            'avatarSrcset' => $user->avatar_srcset,
+            'avatarUrl' => $this->pictures->of($user),
+            'avatarSrcset' => $this->pictures->srcset($user),
             'slug' => $this->slugs->forResource(User::class)->toSlug($user),
         ];
     }
